@@ -1,6 +1,7 @@
 -- ==========================================================
 -- JugendFEIER Team-App – Datenbankschema für Supabase
 -- Einmal komplett im Supabase-Dashboard unter "SQL Editor" ausführen.
+-- DANACH auch update-2-registrierung.sql ausführen (Registrieren + Freigabe).
 -- ==========================================================
 
 -- ---------- Tabellen ----------

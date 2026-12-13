@@ -29,15 +29,18 @@ Danach http://localhost:5173 öffnen.
 3. Optional: [`supabase/seed.sql`](supabase/seed.sql) ausführen (Beispieltermine und News).
 4. Unter **Project Settings → API** die *Project URL* und den *anon/publishable key* kopieren und in [`js/config.js`](js/config.js) eintragen.
    Niemals den `service_role`/`secret`-Key in die App schreiben.
-5. **Authentication → Sign In / Providers**: „Allow new users to sign up“ ausschalten – so können sich nur Teamer anmelden, die ihr selbst anlegt.
 
-### Anmeldung: E-Mail + Passwort
+### Anmeldung und Konten
 
-Es wird keine E-Mail verschickt – also kein SMTP und keine Mail-Vorlagen nötig.
+Anmeldung mit **E-Mail + Passwort** – es wird keine E-Mail verschickt.
 
-**Neuen Teamer anlegen:** **Authentication → Users → Add user → Create new user**,
-E-Mail und Start-Passwort eintragen, **Auto Confirm User** anhaken. Das Start-Passwort der Person mitteilen;
-in der App unter *Profil → Passwort ändern* kann sie es selbst ändern. Beim ersten Login wird automatisch ein Profil in der Tabelle `teamer` angelegt.
+**Konto erstellen:** Teamer registrieren sich in der App selbst („Konto erstellen“). Neue Konten sehen nichts,
+bis ein Admin sie freischaltet (Startseite-Hinweis bzw. *Profil → Verwaltung*).
+Dafür in Supabase einstellen – **Authentication → Sign In / Providers → Email**:
+- „Allow new users to sign up“: **an**
+- „Confirm email“: **aus** (sonst wäre eine Bestätigungs-Mail nötig)
+
+Und einmal [`supabase/update-2-registrierung.sql`](supabase/update-2-registrierung.sql) im SQL Editor ausführen.
 
 **Passwort vergessen / altes Konto ohne Passwort:** [`supabase/passwort-setzen.sql`](supabase/passwort-setzen.sql) im SQL Editor ausführen (E-Mail und Passwort vorher eintragen).
 

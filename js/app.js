@@ -39,6 +39,7 @@
   const upcoming = () => D.events.filter((e) => daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const mine = () => upcoming().filter((e) => e.assigned);
   const isAdmin = () => Boolean(D && D.me.isAdmin);
+  const pendingCount = () => (isAdmin() ? D.teamers.filter((t) => !t.approved).length : 0);
   const TYPES = ["Intern", "Bildung & Freizeit", "Fahrt", "Festveranstaltung"];
   const nameOf = (id) => (D.teamers.find((t) => t.id === id) || {}).name || "Unbekannt";
   const initials = (m) => ((m.firstName[0] || "") + (m.lastName[0] || "")).toUpperCase() || "?";
@@ -96,6 +97,7 @@
     return `
       <h1 class="page-title">Hallo ${esc(D.me.firstName || "Teamer")}! <em>👋</em></h1>
       <p class="page-lead">Deine kommenden Veranstaltungen auf einen Blick.</p>
+      ${pendingCount() ? `<button class="admin-alert" data-action="manage-teamer">${ICON.bell}<span><b>${pendingCount()} neue${pendingCount() === 1 ? "r" : ""} Teamer wartet auf Freischaltung</b><small>Tippen zum Freischalten</small></span></button>` : ""}
 
       ${next ? `
       <section class="hero">
@@ -234,6 +236,7 @@
       <div class="panel">
         ${row(ICON.bell, "Benachrichtigungen", "Push & E-Mail", 'data-placeholder="Benachrichtigungen"')}
         ${row(ICON.doc, "Dokumente", "Führungszeugnis, Juleica …", 'data-placeholder="Dokumente"')}
+        ${isAdmin() ? row(ICON.check, "Verwaltung", `Teamer freischalten${pendingCount() ? ` (${pendingCount()} wartend)` : ""}`, 'data-action="manage-teamer"') : ""}
         ${API.live ? row(ICON.doc, "Passwort", "Passwort ändern", 'data-action="change-password"') : ""}
         ${API.live ? row(ICON.logout, "Konto", "Abmelden", 'data-action="logout"') : ""}
       </div>
@@ -241,23 +244,49 @@
     `;
   }
 
-  // Login (nur im Live-Modus ohne Sitzung): E-Mail + Passwort
+  // Login bzw. Konto erstellen (nur im Live-Modus ohne Sitzung)
+  let loginMode = "login";
   function pageLogin() {
+    const reg = loginMode === "register";
     return `
       <div class="login">
         <img src="assets/logo.webp" alt="" class="login-logo">
         <h1 class="page-title">Jugend<em>FEIER</em> Team</h1>
+        <div class="seg">
+          <button class="seg-btn${reg ? "" : " active"}" data-action="mode-login">Anmelden</button>
+          <button class="seg-btn${reg ? " active" : ""}" data-action="mode-register">Konto erstellen</button>
+        </div>
+        ${reg ? `
+        <p class="page-lead">Erstelle dein Teamer-Konto. Ein Admin schaltet es danach frei.</p>
+        <form id="register-form" class="form">
+          <div class="form-row">
+            <label>Vorname<input name="firstName" required autocomplete="given-name"></label>
+            <label>Nachname<input name="lastName" required autocomplete="family-name"></label>
+          </div>
+          <label>E-Mail<input type="email" name="email" required autocomplete="username" placeholder="vorname@beispiel.de"></label>
+          <label>Passwort <small>(mindestens 8 Zeichen)</small><input type="password" name="pw" minlength="8" required autocomplete="new-password"></label>
+          <label>Passwort wiederholen<input type="password" name="pw2" minlength="8" required autocomplete="new-password"></label>
+          <button class="btn btn-primary btn-block" type="submit">Konto erstellen</button>
+        </form>` : `
         <p class="page-lead">Melde dich mit deiner E-Mail-Adresse und deinem Passwort an.</p>
         <form id="login-form" class="form">
-          <label>E-Mail
-            <input type="email" name="email" required autocomplete="username" placeholder="vorname@beispiel.de">
-          </label>
-          <label>Passwort
-            <input type="password" name="password" required autocomplete="current-password">
-          </label>
+          <label>E-Mail<input type="email" name="email" required autocomplete="username" placeholder="vorname@beispiel.de"></label>
+          <label>Passwort<input type="password" name="password" required autocomplete="current-password"></label>
           <button class="btn btn-primary btn-block" type="submit">Anmelden</button>
         </form>
-        <p class="login-hint">Noch keinen Zugang oder Passwort vergessen? Wende dich an das Team der JugendFEIER.</p>
+        <p class="login-hint">Passwort vergessen? Wende dich an das Team der JugendFEIER.</p>`}
+      </div>`;
+  }
+
+  // Angemeldet, aber noch nicht freigeschaltet
+  function pagePending() {
+    return `
+      <div class="login">
+        <img src="assets/logo.webp" alt="" class="login-logo">
+        <h1 class="page-title">Fast geschafft, ${esc(D.me.firstName || "")}!</h1>
+        <p class="page-lead">Dein Konto (${esc(D.me.email)}) ist erstellt und wartet auf die Freischaltung durch das JugendFEIER-Team. Danach siehst du hier alle Termine und Neuigkeiten.</p>
+        <button class="btn btn-primary btn-block" data-action="recheck">Neu prüfen</button>
+        <button class="btn btn-outline btn-block" data-action="logout" style="margin-top:10px">Abmelden</button>
       </div>`;
   }
 
@@ -345,6 +374,24 @@
       };
       await run(() => API.updateProfile(p), "Profil gespeichert");
     });
+  }
+
+  function openTeamerAdmin() {
+    const list = [...D.teamers].sort((a, b) => a.approved - b.approved || a.name.localeCompare(b.name));
+    openSheet(`
+      <h2>Teamer verwalten</h2>
+      <p style="color:var(--muted);font-size:14px;margin:6px 0 14px">Neue Konten sehen erst etwas, wenn du sie freischaltest.</p>
+      <div class="panel">
+        ${list.map((t) => `
+          <div class="panel-row">
+            <span class="pl"><span>${esc(t.name)}${t.isAdmin ? ' <span class="tag blue">Admin</span>' : ""}</span><small>${esc(t.email)}</small></span>
+            ${t.id === D.me.id ? '<span class="tag green">Du</span>'
+              : t.approved
+                ? `<button class="btn btn-danger btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="0">Sperren</button>`
+                : `<button class="btn btn-primary btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="1">Freischalten</button>`}
+          </div>`).join("")}
+      </div>
+      <button class="btn btn-outline btn-block" data-close style="margin-top:14px">Schließen</button>`);
   }
 
   function openPasswordForm() {
@@ -448,9 +495,9 @@
   const routes = { start: pageStart, veranstaltungen: pageEvents, neuigkeiten: pageNews, profil: pageProfile };
 
   function render() {
-    if (!D) {
+    if (!D || D.pending) {
       document.body.classList.add("logged-out");
-      view.innerHTML = pageLogin();
+      view.innerHTML = D ? pagePending() : pageLogin();
       return;
     }
     document.body.classList.remove("logged-out");
@@ -481,6 +528,14 @@
         run(() => API.deleteNews(act.dataset.id), "Beitrag gelöscht");
       if (a === "logout") API.signOut().then(() => { D = null; render(); });
       if (a === "change-password") openPasswordForm();
+      if (a === "mode-login" || a === "mode-register") { loginMode = a === "mode-register" ? "register" : "login"; render(); }
+      if (a === "recheck") boot();
+      if (a === "manage-teamer") openTeamerAdmin();
+      if (a === "approve") {
+        const ok = act.dataset.ok === "1";
+        if (ok || confirm("Diesen Teamer sperren? Er sieht dann keine Termine und News mehr."))
+          run(() => API.setApproved(act.dataset.id, ok), ok ? "Freigeschaltet" : "Gesperrt").then(() => { if (D && !D.pending) openTeamerAdmin(); });
+      }
       return;
     }
     const evBtn = ev.target.closest("[data-event]");
@@ -501,6 +556,32 @@
           ? "Zu viele Versuche – bitte kurz warten und erneut probieren."
           : "Anmeldung fehlgeschlagen: " + err.message;
   }
+
+  document.addEventListener("submit", async (ev) => {
+    if (ev.target.id !== "register-form") return;
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    if (f.get("pw") !== f.get("pw2")) { toast("Die beiden Passwörter sind nicht gleich."); return; }
+    const btn = ev.target.querySelector("button[type=submit]");
+    btn.disabled = true;
+    try {
+      const r = await API.signUp(f.get("firstName").trim(), f.get("lastName").trim(), f.get("email").trim(), f.get("pw"));
+      if (!r.loggedIn) {
+        loginMode = "login";
+        render();
+        toast("Konto erstellt – bitte bestätige deine E-Mail und melde dich dann an.");
+      }
+      // sonst: boot() über onAuthChange("SIGNED_IN")
+    } catch (err) {
+      toast(/already registered|already exists/i.test(err.message)
+        ? "Mit dieser E-Mail gibt es schon ein Konto – bitte anmelden."
+        : /signups not allowed|signup.*disabled/i.test(err.message)
+          ? "Registrieren ist gerade nicht möglich. Wende dich an das Team."
+          : /password/i.test(err.message) ? "Das Passwort ist zu schwach – bitte ein längeres wählen."
+          : "Konto erstellen fehlgeschlagen: " + err.message);
+      btn.disabled = false;
+    }
+  });
 
   document.addEventListener("submit", async (ev) => {
     if (ev.target.id !== "login-form") return;

@@ -363,3 +363,16 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
 .form label.check input { width: 20px; height: 20px; accent-color: var(--orange); flex: none; }
 .news-feature[data-news] { cursor: pointer; }
 
+
+/* ---------- Registrieren / Freigabe ---------- */
+.seg { display: grid; grid-template-columns: 1fr 1fr; background: #EFE9E3; border-radius: 12px; padding: 4px; margin: 14px 0 4px; }
+.seg-btn { border: none; background: none; border-radius: 9px; padding: 9px; font-weight: 600; font-size: 14px; color: var(--muted); }
+.seg-btn.active { background: #fff; color: var(--orange-dark); box-shadow: var(--shadow); }
+.btn-sm { padding: 7px 12px; font-size: 13px; flex: none; }
+.admin-alert {
+  display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; margin-bottom: 14px;
+  background: var(--blue-soft); color: var(--blue); border: 1.5px solid #BFD5EC; border-radius: var(--radius); padding: 12px 14px;
+}
+.admin-alert svg { width: 24px; height: 24px; fill: var(--blue); flex: none; }
+.admin-alert b { display: block; font-size: 15px; }
+.admin-alert small { font-size: 12px; opacity: .85; }

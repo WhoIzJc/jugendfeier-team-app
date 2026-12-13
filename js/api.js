@@ -35,6 +35,16 @@ window.API = (function () {
     if (res.error) throw new Error(res.error.message);
   }
 
+  // Konto erstellen. Ist in Supabase "Confirm email" aus, ist man danach direkt angemeldet.
+  async function signUp(firstName, lastName, email, password) {
+    const res = await needClient().auth.signUp({
+      email, password,
+      options: { data: { first_name: firstName, last_name: lastName } },
+    });
+    if (res.error) throw new Error(res.error.message);
+    return { loggedIn: Boolean(res.data.session) };
+  }
+
   async function changePassword(password) {
     const res = await needLive().auth.updateUser({ password });
     if (res.error) throw new Error(res.error.message);
@@ -63,6 +73,10 @@ window.API = (function () {
     ]);
 
     const t = allTeamer.find((x) => x.id === user.id) || {};
+    // Noch nicht freigeschaltet? (Fehlt die Spalte "approved" – altes Schema –, gilt man als freigegeben.)
+    if (t.approved === false) {
+      return { pending: true, me: { id: user.id, email: user.email, firstName: t.first_name || "", lastName: t.last_name || "" } };
+    }
     return {
       me: {
         id: user.id,
@@ -101,14 +115,20 @@ window.API = (function () {
         image: n.image_url,
         tag: n.tag || "Info",
       })),
-      teamers: allTeamer.map((x) => ({ id: x.id, name: `${x.first_name} ${x.last_name}`.trim() || "Ohne Namen" })),
+      teamers: allTeamer.map((x) => ({
+        id: x.id,
+        name: `${x.first_name} ${x.last_name}`.trim() || "Ohne Namen",
+        email: x.email || "",
+        approved: x.approved !== false,
+        isAdmin: Boolean(x.is_admin),
+      })),
     };
   }
 
   function loadDemo() {
     const d = JSON.parse(JSON.stringify({ me: demo.me, events: demo.events, news: demo.news }));
     d.events.forEach((e) => { e.team = e.assigned ? [d.me.id] : []; });
-    d.teamers = [{ id: d.me.id, name: `${d.me.firstName} ${d.me.lastName}` }];
+    d.teamers = [{ id: d.me.id, name: `${d.me.firstName} ${d.me.lastName}`, email: d.me.email, approved: true, isAdmin: false }];
     return d;
   }
 
@@ -190,9 +210,13 @@ window.API = (function () {
     check(n.id ? await c.from("news").update(row).eq("id", n.id) : await c.from("news").insert(row));
   }
 
+  async function setApproved(teamerId, ok) {
+    check(await needLive().rpc("set_teamer_approved", { teamer_id: teamerId, ok }));
+  }
+
   async function deleteNews(id) {
     check(await needLive().from("news").delete().eq("id", id));
   }
 
-  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, signIn, changePassword, signOut, onAuthChange, load, join, leave, updateProfile };
+  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, signIn, signUp, setApproved, changePassword, signOut, onAuthChange, load, join, leave, updateProfile };
 })();
