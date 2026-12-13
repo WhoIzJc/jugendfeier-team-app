@@ -12,6 +12,6 @@
    mit den Platzhalterdaten aus js/data.js.
    ========================================================== */
 window.APP_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: "",
+  supabaseUrl: "https://ampacgjqfzlvnfoxsoyt.supabase.co",
+  supabaseAnonKey: "sb_publishable_JLIXKfVAXPIEJvoZLGvgDg_szGKSFwT",
 };

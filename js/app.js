@@ -395,7 +395,12 @@
         `<div class="placeholder-note" style="border-style:solid"><b>Link verschickt!</b> Schau in dein Postfach (${esc(email)}) und tippe auf den Link.</div>`);
       ev.target.remove();
     } catch (err) {
-      toast("Anmeldung fehlgeschlagen: " + err.message);
+      const msg = /signups not allowed|user not found/i.test(err.message)
+        ? "Diese E-Mail ist nicht als Teamer eingetragen."
+        : /rate limit|security purposes/i.test(err.message)
+          ? "Zu viele Versuche – bitte kurz warten und erneut probieren."
+          : "Anmeldung fehlgeschlagen: " + err.message;
+      toast(msg);
       btn.disabled = false;
     }
   });
