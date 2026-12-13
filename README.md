@@ -9,6 +9,11 @@ Mobile-first Web-App (PWA) für Teamer und Mitarbeiter der JugendFEIER Magdeburg
 
 Ohne Supabase-Zugang läuft die App im **Demo-Modus** mit Platzhalterdaten.
 
+## Online
+
+Die App wird bei jedem Push auf `main` automatisch auf GitHub Pages veröffentlicht:
+https://whoizjc.github.io/jugendfeier-team-app/
+
 ## Lokal starten
 
 ```
@@ -24,7 +29,7 @@ Danach http://localhost:5173 öffnen.
 3. Optional: [`supabase/seed.sql`](supabase/seed.sql) ausführen (Beispieltermine und News).
 4. Unter **Project Settings → API** die *Project URL* und den *anon/publishable key* kopieren und in [`js/config.js`](js/config.js) eintragen.
    Niemals den `service_role`/`secret`-Key in die App schreiben.
-5. Unter **Authentication → URL Configuration** die *Site URL* auf die Adresse der App setzen
+5. Unter **Authentication → URL Configuration** die *Site URL* auf `https://whoizjc.github.io/jugendfeier-team-app/` setzen
    (lokal `http://localhost:5173`, später die Hosting-Adresse) und sie bei *Redirect URLs* eintragen.
 6. **Authentication → Sign In / Providers**: „Allow new users to sign up“ ausschalten – so können sich nur eingeladene Teamer anmelden.
 
