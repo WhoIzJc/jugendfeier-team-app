@@ -1,0 +1,421 @@
+/* ==========================================================
+   JugendFEIER Team-App – Seiten, Navigation, Login
+   #/start · #/veranstaltungen · #/neuigkeiten · #/profil
+   Daten kommen aus js/api.js (Supabase oder Demo).
+   ========================================================== */
+(function () {
+  const CATALOG = window.APP_DATA.catalogUrl;
+  const view = document.getElementById("view");
+  let D = null; // { me, events, news }
+
+  const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+  const MONTHS_LONG = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  const WEEKDAYS = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+
+  const ICON = {
+    clock: '<svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm1 10.4 3.5 2.1-.8 1.3L11 13V6h2v6.4Z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>',
+    book: '<svg viewBox="0 0 24 24"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Zm1 3v2h10V5H7Zm0 4v2h10V9H7Zm0 4v2h6v-2H7Z"/></svg>',
+    arrow: '<svg class="arrow" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6L9 6Z"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6-1.4-1.4 4.6-4.6-4.6-4.6L9 6Z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><path d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7Zm-2 7h14v11H5V9Z"/></svg>',
+    news: '<svg viewBox="0 0 24 24"><path d="M4 4h13v3h3v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4Zm3 3v4h7V7H7Zm0 6v1.5h7V13H7Zm0 2.5V17h5v-1.5H7Z"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M3 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 0-2Z"/></svg>',
+    mail: '<svg viewBox="0 0 24 24"><path d="M3 5h18v14H3V5Zm2 2v.5l7 4.5 7-4.5V7H5Z"/></svg>',
+    phone: '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1L6.6 10.8Z"/></svg>',
+    shirt: '<svg viewBox="0 0 24 24"><path d="M8 3 2 6l2 5 3-1v11h10V10l3 1 2-5-6-3a3 3 0 0 1-8 0Z"/></svg>',
+    bell: '<svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>',
+    logout: '<svg viewBox="0 0 24 24"><path d="M10 3H4v18h6v-2H6V5h4V3Zm6 4-1.4 1.4 2.6 2.6H9v2h8.2l-2.6 2.6L16 17l5-5-5-5Z"/></svg>',
+    doc: '<svg viewBox="0 0 24 24"><path d="M6 2h8l6 6v14H6V2Zm7 1.5V9h5.5L13 3.5Z"/></svg>',
+    check: '<svg viewBox="0 0 24 24"><path d="m9 16.2-3.5-3.5L4 14.2l5 5 11-11-1.5-1.4L9 16.2Z"/></svg>',
+  };
+
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const parse = (iso) => new Date(iso + "T00:00:00");
+  const daysUntil = (iso) => Math.round((parse(iso) - today()) / 86400000);
+  const fmtLong = (iso) => { const d = parse(iso); return `${WEEKDAYS[d.getDay()]}, ${d.getDate()}. ${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`; };
+  const fmtShort = (iso) => { const d = parse(iso); return `${d.getDate()}. ${MONTHS_LONG[d.getMonth()]}`; };
+  const upcoming = () => D.events.filter((e) => daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
+  const mine = () => upcoming().filter((e) => e.assigned);
+  const initials = (m) => ((m.firstName[0] || "") + (m.lastName[0] || "")).toUpperCase() || "?";
+
+  function toast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function catalogBanner() {
+    return `
+      <a class="catalog" href="${esc(CATALOG)}" target="_blank" rel="noopener">
+        <div class="cat-icon">${ICON.book}</div>
+        <div><b>Katalog 2027</b><small>Alle Angebote & Termine als PDF</small></div>
+        ${ICON.arrow}
+      </a>`;
+  }
+
+  function eventCard(e) {
+    const d = parse(e.date);
+    const blue = e.type === "Festveranstaltung" ? " blue" : "";
+    const status = e.assigned
+      ? '<span class="tag green">Eingeteilt</span>'
+      : '<span class="tag orange">Teamer gesucht</span>';
+    return `
+      <button class="event${blue}" data-event="${esc(e.id)}">
+        <div class="date-chip"><span class="d">${d.getDate()}</span><span class="m">${MONTHS[d.getMonth()]}</span></div>
+        <div class="event-body">
+          <h3>${esc(e.title)}</h3>
+          <div class="meta">${WEEKDAYS[d.getDay()]} · ${esc(e.time)}</div>
+          <div class="meta">${esc(e.place)}</div>
+          <div class="tags">${status}<span class="tag">${esc(e.type)}</span>${e.slots ? `<span class="tag blue">${esc(e.slots)} Teamer</span>` : ""}</div>
+        </div>
+      </button>`;
+  }
+
+  function demoNote() {
+    return API.live ? "" : `<div class="placeholder-note"><b>Demo-Modus:</b> Es werden Platzhalterdaten angezeigt. Trage in <code>js/config.js</code> deine Supabase-Daten ein, um echte Daten zu nutzen.</div>`;
+  }
+
+  /* ---------------- Seiten ---------------- */
+
+  // 1) Deine kommenden Veranstaltungen
+  function pageStart() {
+    const list = mine();
+    const next = list[0];
+    const rest = list.slice(1, 4);
+    const n = next ? daysUntil(next.date) : 0;
+    const countdown = !next ? "" : n === 0 ? "Heute!" : n === 1 ? "Morgen" : `Noch ${n} Tage`;
+    const openCount = upcoming().filter((e) => !e.assigned).length;
+
+    return `
+      <h1 class="page-title">Hallo ${esc(D.me.firstName || "Teamer")}! <em>👋</em></h1>
+      <p class="page-lead">Deine kommenden Veranstaltungen auf einen Blick.</p>
+
+      ${next ? `
+      <section class="hero">
+        <div class="hero-kicker">Dein nächster Einsatz</div>
+        <h3>${esc(next.title)}</h3>
+        <div>${esc(next.task)}</div>
+        <div class="hero-meta">
+          <span>${ICON.cal}${fmtLong(next.date)}</span>
+          ${next.time ? `<span>${ICON.clock}${esc(next.time)}</span>` : ""}
+          ${next.place ? `<span>${ICON.pin}${esc(next.place)}</span>` : ""}
+        </div>
+        <span class="hero-countdown">${countdown}</span>
+        <div class="hero-actions">
+          <button class="btn btn-white" data-event="${esc(next.id)}">Details</button>
+          <button class="btn btn-ghost" data-placeholder="Kalender-Export">In Kalender</button>
+        </div>
+      </section>` : `<div class="empty">Du bist aktuell für keine Veranstaltung eingeteilt.<br><a class="link-btn" href="#/veranstaltungen">Termine ansehen</a></div>`}
+
+      <div class="section-head"><h2>Danach</h2><a class="link-btn" href="#/veranstaltungen">Alle Termine</a></div>
+      <div class="list">${rest.length ? rest.map(eventCard).join("") : '<div class="empty">Keine weiteren Einsätze.</div>'}</div>
+
+      <div class="quick">
+        <a class="quick-tile" href="#/veranstaltungen"><span class="qi">${ICON.cal}</span><span><b>Teamer gesucht</b><small>${openCount} offene Termine</small></span></a>
+        <a class="quick-tile blue" href="#/neuigkeiten"><span class="qi">${ICON.news}</span><span><b>Neuigkeiten</b><small>${D.news.length} Beiträge</small></span></a>
+      </div>
+
+      ${catalogBanner()}
+      ${demoNote()}
+    `;
+  }
+
+  // 2) Veranstaltungen
+  let filter = "Alle";
+  function pageEvents() {
+    const types = ["Alle", "Offen", ...new Set(D.events.map((e) => e.type))];
+    let list = upcoming();
+    if (filter === "Offen") list = list.filter((e) => !e.assigned);
+    else if (filter !== "Alle") list = list.filter((e) => e.type === filter);
+
+    const groups = {};
+    list.forEach((e) => {
+      const d = parse(e.date);
+      const key = `${MONTHS_LONG[d.getMonth()]} ${d.getFullYear()}`;
+      (groups[key] = groups[key] || []).push(e);
+    });
+
+    return `
+      <h1 class="page-title">Veranstaltungen</h1>
+      <p class="page-lead">Alle Termine des Vereins – trag dich ein, wo Teamer gesucht werden.</p>
+      <div class="chips">
+        ${types.map((t) => `<button class="chip${t === filter ? " active" : ""}" data-filter="${esc(t)}">${esc(t)}</button>`).join("")}
+      </div>
+      ${Object.keys(groups).length
+        ? Object.entries(groups).map(([m, evs]) => `<div class="month-label">${m}</div><div class="list">${evs.map(eventCard).join("")}</div>`).join("")
+        : '<div class="empty">Keine Veranstaltungen für diesen Filter.</div>'}
+      ${catalogBanner()}
+    `;
+  }
+
+  // 3) Neuigkeiten
+  function pageNews() {
+    if (!D.news.length) {
+      return `<h1 class="page-title">Neuigkeiten</h1><div class="empty">Noch keine Beiträge.</div>${catalogBanner()}`;
+    }
+    const [feature, ...rest] = [...D.news].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.date.localeCompare(a.date));
+    return `
+      <h1 class="page-title">Neuigkeiten</h1>
+      <p class="page-lead">Infos aus dem Verein und dem Team.</p>
+
+      <article class="news-feature">
+        ${feature.image ? `<img src="${esc(feature.image)}" alt="">` : ""}
+        <div class="nf-body">
+          <span class="tag orange">${feature.pinned ? "📌 " : ""}${esc(feature.tag)}</span>
+          <h3>${esc(feature.title)}</h3>
+          <p>${esc(feature.text)}</p>
+          <div style="margin-top:14px"><a class="btn btn-primary" href="${esc(CATALOG)}" target="_blank" rel="noopener">${ICON.book} Katalog öffnen</a></div>
+        </div>
+      </article>
+
+      ${rest.length ? `<div class="section-head"><h2>Weitere Beiträge</h2></div>` : ""}
+      <div class="list">
+        ${rest.map((n) => `
+          <button class="news-item" data-news="${esc(n.id)}">
+            ${n.image ? `<img class="news-thumb" src="${esc(n.image)}" alt="">` : `<div class="news-thumb">${ICON.news}</div>`}
+            <div>
+              <div class="news-date">${fmtShort(n.date)} · ${esc(n.tag)}</div>
+              <h3>${esc(n.title)}</h3>
+              <p>${esc(n.text)}</p>
+            </div>
+          </button>`).join("")}
+      </div>
+    `;
+  }
+
+  // 4) Dein Teamer-Profil
+  function pageProfile() {
+    const m = D.me;
+    const assigned = D.events.filter((e) => e.assigned);
+    const past = assigned.filter((e) => daysUntil(e.date) < 0).length;
+    const planned = assigned.length - past;
+    const trips = assigned.filter((e) => e.type === "Fahrt").length;
+    const row = (icon, label, value, attrs) => `
+      <button class="panel-row" ${attrs}>
+        <span class="pi">${icon}</span>
+        <span class="pl"><small>${esc(label)}</small><span>${esc(value)}</span></span>
+        ${ICON.chev}
+      </button>`;
+    return `
+      <section class="profile-head">
+        <div class="avatar">${esc(initials(m))}</div>
+        <h2>${esc(m.firstName)} ${esc(m.lastName)}</h2>
+        <div class="role">${esc(m.role)} · dabei seit ${esc(m.since)}</div>
+        <div class="stats">
+          <div class="stat"><b>${past}</b><small>Einsätze</small></div>
+          <div class="stat"><b>${planned}</b><small>Geplant</small></div>
+          <div class="stat"><b>${trips}</b><small>Fahrten</small></div>
+        </div>
+        <div style="margin-top:16px"><button class="btn btn-outline btn-block" data-action="edit-profile">Profil bearbeiten</button></div>
+      </section>
+
+      <div class="section-head"><h2>Kontakt</h2></div>
+      <div class="panel">
+        ${row(ICON.mail, "E-Mail (Login)", m.email, 'data-placeholder="E-Mail ändern"')}
+        ${row(ICON.phone, "Telefon", m.phone || "– noch nicht eingetragen –", 'data-action="edit-profile"')}
+        ${row(ICON.shirt, "T-Shirt-Größe", m.shirt || "– noch nicht eingetragen –", 'data-action="edit-profile"')}
+      </div>
+
+      <div class="section-head"><h2>Qualifikationen</h2></div>
+      <div class="skills">${m.skills.length
+        ? m.skills.map((s) => `<span class="tag orange" style="font-size:13px;padding:6px 12px">${esc(s)}</span>`).join("")
+        : '<span class="tag">Noch keine eingetragen</span>'}</div>
+
+      <div class="section-head"><h2>Einstellungen</h2></div>
+      <div class="panel">
+        ${row(ICON.bell, "Benachrichtigungen", "Push & E-Mail", 'data-placeholder="Benachrichtigungen"')}
+        ${row(ICON.doc, "Dokumente", "Führungszeugnis, Juleica …", 'data-placeholder="Dokumente"')}
+        ${API.live ? row(ICON.logout, "Konto", "Abmelden", 'data-action="logout"') : ""}
+      </div>
+      ${demoNote()}
+    `;
+  }
+
+  // Login (nur im Live-Modus ohne Sitzung)
+  function pageLogin() {
+    return `
+      <div class="login">
+        <img src="assets/logo.webp" alt="" class="login-logo">
+        <h1 class="page-title">Jugend<em>FEIER</em> Team</h1>
+        <p class="page-lead">Melde dich mit deiner E-Mail-Adresse an. Du bekommst einen Anmelde-Link per Mail – ganz ohne Passwort.</p>
+        <form id="login-form" class="form">
+          <label>E-Mail
+            <input type="email" name="email" required autocomplete="email" placeholder="vorname@beispiel.de">
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">Anmelde-Link senden</button>
+        </form>
+        <p class="login-hint">Noch keinen Zugang? Wende dich an das Team der JugendFEIER – nur eingetragene Teamer können sich anmelden.</p>
+      </div>`;
+  }
+
+  /* ---------------- Sheets (Detail / Formular) ---------------- */
+  function openSheet(html) {
+    closeSheet();
+    const bd = document.createElement("div");
+    bd.className = "sheet-backdrop";
+    bd.innerHTML = `<div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+    bd.addEventListener("click", (ev) => { if (ev.target === bd || ev.target.closest("[data-close]")) closeSheet(); });
+    document.body.appendChild(bd);
+    return bd;
+  }
+  function closeSheet() { document.querySelector(".sheet-backdrop")?.remove(); }
+
+  function openEvent(id) {
+    const e = D.events.find((x) => x.id === id);
+    if (!e) return;
+    const past = daysUntil(e.date) < 0;
+    openSheet(`
+      <div class="tags" style="margin:0 0 8px">${e.assigned ? '<span class="tag green">Du bist eingeteilt</span>' : '<span class="tag orange">Teamer gesucht</span>'}<span class="tag">${esc(e.type)}</span></div>
+      <h2>${esc(e.title)}</h2>
+      <dl>
+        <dt>Datum</dt><dd>${fmtLong(e.date)}</dd>
+        ${e.time ? `<dt>Zeit</dt><dd>${esc(e.time)}</dd>` : ""}
+        ${e.place ? `<dt>Ort</dt><dd>${esc(e.place)}</dd>` : ""}
+        ${e.task ? `<dt>Aufgabe</dt><dd>${esc(e.task)}</dd>` : ""}
+        ${e.slots ? `<dt>Besetzung</dt><dd>${esc(e.slots)} Teamer</dd>` : ""}
+      </dl>
+      <p style="color:var(--muted);font-size:14px;margin:0">${esc(e.description || "Weitere Infos zu Ablauf, Treffpunkt und Packliste folgen.")}</p>
+      <div class="sheet-actions">
+        ${past
+          ? `<button class="btn btn-outline" data-close style="grid-column:1/-1">Schließen</button>`
+          : e.assigned
+            ? `<button class="btn btn-outline" data-action="leave" data-id="${esc(e.id)}">Austragen</button><button class="btn btn-primary" data-placeholder="Kalender-Export">In Kalender</button>`
+            : `<button class="btn btn-outline" data-close>Schließen</button><button class="btn btn-primary" data-action="join" data-id="${esc(e.id)}">Ich bin dabei</button>`}
+      </div>`);
+  }
+
+  function openNews(id) {
+    const n = D.news.find((x) => x.id === id);
+    if (!n) return;
+    openSheet(`
+      ${n.image ? `<img src="${esc(n.image)}" alt="" style="border-radius:14px;margin-bottom:14px;max-height:220px;width:100%;object-fit:cover">` : ""}
+      <div class="news-date">${fmtShort(n.date)} · ${esc(n.tag)}</div>
+      <h2 style="margin:4px 0 10px">${esc(n.title)}</h2>
+      <p style="line-height:1.5;white-space:pre-line">${esc(n.text)}</p>
+      <button class="btn btn-outline btn-block" data-close style="margin-top:12px">Schließen</button>`);
+  }
+
+  function openProfileForm() {
+    const m = D.me;
+    const sizes = ["", "XS", "S", "M", "L", "XL", "XXL", "3XL"];
+    const bd = openSheet(`
+      <h2>Profil bearbeiten</h2>
+      <form id="profile-form" class="form" style="margin-top:14px">
+        <div class="form-row">
+          <label>Vorname<input name="firstName" value="${esc(m.firstName)}" required></label>
+          <label>Nachname<input name="lastName" value="${esc(m.lastName)}"></label>
+        </div>
+        <label>Telefon<input name="phone" type="tel" value="${esc(m.phone)}" autocomplete="tel"></label>
+        <label>T-Shirt-Größe
+          <select name="shirt">${sizes.map((s) => `<option value="${s}"${s === m.shirt ? " selected" : ""}>${s || "– bitte wählen –"}</option>`).join("")}</select>
+        </label>
+        <label>Qualifikationen <small>(mit Komma trennen)</small><input name="skills" value="${esc(m.skills.join(", "))}" placeholder="z. B. Erste Hilfe, Juleica"></label>
+        <div class="sheet-actions">
+          <button class="btn btn-outline" type="button" data-close>Abbrechen</button>
+          <button class="btn btn-primary" type="submit">Speichern</button>
+        </div>
+      </form>`);
+    bd.querySelector("form").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(ev.target);
+      const p = {
+        firstName: f.get("firstName").trim(),
+        lastName: f.get("lastName").trim(),
+        phone: f.get("phone").trim(),
+        shirt: f.get("shirt"),
+        skills: f.get("skills").split(",").map((s) => s.trim()).filter(Boolean),
+      };
+      await run(() => API.updateProfile(p), "Profil gespeichert");
+    });
+  }
+
+  // Aktion ausführen, Daten neu laden, neu zeichnen
+  async function run(fn, okMsg) {
+    try {
+      await fn();
+      D = await API.load();
+      closeSheet();
+      render();
+      if (okMsg) toast(okMsg);
+    } catch (err) {
+      toast("Fehler: " + err.message);
+    }
+  }
+
+  /* ---------------- Router ---------------- */
+  const routes = { start: pageStart, veranstaltungen: pageEvents, neuigkeiten: pageNews, profil: pageProfile };
+
+  function render() {
+    if (!D) {
+      document.body.classList.add("logged-out");
+      view.innerHTML = pageLogin();
+      return;
+    }
+    document.body.classList.remove("logged-out");
+    const key = (location.hash.replace("#/", "") || "start").split("?")[0];
+    const page = routes[key] || pageStart;
+    view.innerHTML = page();
+    view.style.animation = "none"; void view.offsetWidth; view.style.animation = "";
+    document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === (routes[key] ? key : "start")));
+  }
+
+  document.addEventListener("click", (ev) => {
+    const ph = ev.target.closest("[data-placeholder]");
+    if (ph) { toast(`„${ph.dataset.placeholder}“ – kommt bald`); return; }
+    const act = ev.target.closest("[data-action]");
+    if (act) {
+      const a = act.dataset.action;
+      if (a === "join") run(() => API.join(act.dataset.id), "Du bist eingetragen 🎉");
+      if (a === "leave") run(() => API.leave(act.dataset.id), "Du bist ausgetragen");
+      if (a === "edit-profile") openProfileForm();
+      if (a === "logout") API.signOut().then(() => { D = null; render(); });
+      return;
+    }
+    const evBtn = ev.target.closest("[data-event]");
+    if (evBtn) { openEvent(evBtn.dataset.event); return; }
+    const nBtn = ev.target.closest("[data-news]");
+    if (nBtn) { openNews(nBtn.dataset.news); return; }
+    const f = ev.target.closest("[data-filter]");
+    if (f) { filter = f.dataset.filter; render(); }
+  });
+
+  document.addEventListener("submit", async (ev) => {
+    if (ev.target.id !== "login-form") return;
+    ev.preventDefault();
+    const btn = ev.target.querySelector("button");
+    const email = new FormData(ev.target).get("email").trim();
+    btn.disabled = true;
+    try {
+      await API.sendLoginLink(email);
+      view.querySelector(".login").insertAdjacentHTML("beforeend",
+        `<div class="placeholder-note" style="border-style:solid"><b>Link verschickt!</b> Schau in dein Postfach (${esc(email)}) und tippe auf den Link.</div>`);
+      ev.target.remove();
+    } catch (err) {
+      toast("Anmeldung fehlgeschlagen: " + err.message);
+      btn.disabled = false;
+    }
+  });
+
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeSheet(); });
+  window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+
+  async function boot() {
+    view.innerHTML = '<div class="empty">Lädt …</div>';
+    try {
+      const user = await API.getUser();
+      D = user ? await API.load() : null;
+    } catch (err) {
+      D = null;
+      toast("Fehler: " + err.message);
+    }
+    render();
+  }
+
+  // Nach Klick auf den Magic Link bzw. nach Abmelden neu laden
+  API.onAuthChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") boot(); });
+  boot();
+})();

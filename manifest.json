@@ -1,0 +1,12 @@
+{
+  "name": "JugendFEIER Magdeburg – Team",
+  "short_name": "JugendFEIER",
+  "start_url": "./index.html#/start",
+  "display": "standalone",
+  "background_color": "#FAF7F4",
+  "theme_color": "#EC7420",
+  "lang": "de",
+  "icons": [
+    { "src": "assets/logo.webp", "sizes": "2000x2000", "type": "image/webp", "purpose": "any" }
+  ]
+}
