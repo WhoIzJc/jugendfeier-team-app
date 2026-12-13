@@ -101,6 +101,7 @@ window.API = (function () {
           place: e.place || "",
           task: e.task || "",
           description: e.description || "",
+          image: e.image_url || "",
           needed: e.needed,
           team: team.map((a) => a.teamer_id),
           lead: (team.find((a) => a.lead) || {}).teamer_id || null,
@@ -195,6 +196,7 @@ window.API = (function () {
       title: e.title, type: e.type, date: e.date,
       time_text: e.time || null, place: e.place || null, task: e.task || null,
       needed: e.needed ? Number(e.needed) : null, description: e.description || null,
+      image_url: e.image || null,
     };
     check(e.id ? await c.from("events").update(row).eq("id", e.id) : await c.from("events").insert(row));
   }

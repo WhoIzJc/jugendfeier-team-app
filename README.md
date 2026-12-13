@@ -43,7 +43,8 @@ Dafür in Supabase einstellen – **Authentication → Sign In / Providers → E
 Und einmal [`supabase/update-2-registrierung.sql`](supabase/update-2-registrierung.sql) und danach
 [`supabase/update-3-teamer-ohne-konto.sql`](supabase/update-3-teamer-ohne-konto.sql) und
 [`supabase/update-4-leitung-und-personen.sql`](supabase/update-4-leitung-und-personen.sql) und
-[`supabase/update-5-nur-admins-teilen-ein.sql`](supabase/update-5-nur-admins-teilen-ein.sql) im SQL Editor ausführen.
+[`supabase/update-5-nur-admins-teilen-ein.sql`](supabase/update-5-nur-admins-teilen-ein.sql) und
+[`supabase/update-6-bilder.sql`](supabase/update-6-bilder.sql) im SQL Editor ausführen.
 
 **Teamer ohne Konto:** Admins können unter *Profil → Verwaltung* Namen anlegen und diese schon einteilen.
 Erstellt die Person später ein Konto, wählt der Admin beim Freischalten ihren Namen aus –

@@ -1,7 +1,7 @@
 -- ==========================================================
 -- JugendFEIER Team-App – Datenbankschema für Supabase
 -- Einmal komplett im Supabase-Dashboard unter "SQL Editor" ausführen.
--- DANACH auch update-2-registrierung.sql, update-3-teamer-ohne-konto.sql, update-4-leitung-und-personen.sql und update-5-nur-admins-teilen-ein.sql ausführen.
+-- DANACH auch update-2-registrierung.sql, update-3-teamer-ohne-konto.sql, update-4-leitung-und-personen.sql, update-5-nur-admins-teilen-ein.sql und update-6-bilder.sql ausführen.
 -- ==========================================================
 
 -- ---------- Tabellen ----------

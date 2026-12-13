@@ -46,6 +46,21 @@
   // Leitung zuerst, dann alphabetisch
   const teamSorted = (e) => [...e.team].sort((x, y) => (y === e.lead) - (x === e.lead) || nameOf(x).localeCompare(nameOf(y), "de"));
   const TYPES = ["Intern", "Bildung & Freizeit", "Fahrt", "Festveranstaltung"];
+  // Bilder für Termine (assets/events/) – Fotos und gestaltete Bilder
+  const IMAGES = [
+    ["fete.webp", "Fete / Party"], ["letzte-fete.png", "Letzte Fete"], ["tropical-islands.webp", "Tropical Islands"],
+    ["italien.webp", "Italien / Rom"], ["buchenwald-fahrt.png", "Fahrt nach Buchenwald"], ["buchenwald-vorbereitung.png", "Vorbereitung Buchenwald"],
+    ["anime.png", "Anime"], ["fifa.png", "FIFA"], ["mariokart.png", "Mario Kart"], ["gesellschaftsspiele.png", "Gesellschaftsspiele"],
+    ["avengers.png", "Avengers"], ["cosplay.png", "Cosplay"], ["buchmesse.png", "Buchmesse"], ["tanzkurs.png", "Tanzkurs"],
+    ["kpop.webp", "K-Pop"], ["beauty-night.png", "Beauty-Night"], ["sk8ertour.webp", "Sk8ertour"], ["alt-zu-neu.png", "Aus Alt mach Neu"],
+    ["offener-treff.svg", "Offener Treff"], ["fotoreporter.svg", "Fotoreporter"], ["ddr-museum.svg", "Berlin"], ["nachwuchsautoren.svg", "Schreiben"],
+    ["disney-filme.svg", "Filmnacht (Schloss)"], ["disneyland.svg", "Freizeitpark Paris"], ["panem.svg", "Filmnacht (Bogen)"],
+    ["harry-potter.svg", "Filmnacht (Zauberei)"], ["escape.svg", "Escape Room"], ["schauspiel.svg", "Schauspiel"], ["praesentation.svg", "Präsentieren"],
+    ["glueck.svg", "Glück"], ["social-media.svg", "Social Media"], ["ki-kurs.svg", "KI"], ["liebe.svg", "Aufklärung"], ["parkour.svg", "Parkour"],
+    ["striezelmarkt.svg", "Weihnachtsmarkt"], ["heidepark.svg", "Heide Park"], ["halloween.svg", "Halloween"], ["intern.svg", "Team / Intern"],
+    ["standard.svg", "JugendFEIER allgemein"],
+  ];
+  const imgSrc = (e) => e.image ? (/^https?:/.test(e.image) || e.image.includes("/") ? e.image : "assets/events/" + e.image) : "assets/events/standard.svg";
   const nameOf = (id) => (D.teamers.find((t) => t.id === id) || {}).name || "Unbekannt";
   const initials = (m) => ((m.firstName[0] || "") + (m.lastName[0] || "")).toUpperCase() || "?";
 
@@ -79,7 +94,8 @@
     return `
       <div class="event-wrap">
       ${isAdmin() ? `<button class="card-edit" data-action="edit-event" data-id="${esc(e.id)}" aria-label="Termin bearbeiten">✎ Bearbeiten</button>` : ""}
-      <button class="event${blue}${past ? " past" : ""}" data-event="${esc(e.id)}">
+      <button class="event has-img${blue}${past ? " past" : ""}" data-event="${esc(e.id)}">
+        <img class="event-img" src="${esc(imgSrc(e))}" alt="" loading="lazy">
         <div class="date-chip"><span class="d">${d.getDate()}</span><span class="m">${MONTHS[d.getMonth()]}</span></div>
         <div class="event-body">
           <h3>${esc(e.title)}</h3>
@@ -327,6 +343,7 @@
     if (!e) return;
     const past = daysUntil(e.date) < 0;
     openSheet(`
+      <img class="sheet-img" src="${esc(imgSrc(e))}" alt="">
       <div class="tags" style="margin:0 0 8px">${e.assigned ? '<span class="tag green">Du bist eingeteilt</span>' : ""}<span class="tag">${esc(e.type)}</span></div>
       <h2>${esc(e.title)}</h2>
       ${isAdmin() ? `<div class="admin-bar admin-top">
@@ -542,7 +559,14 @@
         <label>Aufgabe<input name="task" value="${esc(e.task)}" placeholder="z. B. Betreuung"></label>
         <label>Teamer gebraucht<input name="needed" type="number" min="0" value="${esc(e.needed)}"></label>
       </div>
-      <label>Beschreibung<textarea name="description" rows="4" placeholder="Ablauf, Treffpunkt, Packliste …">${esc(e.description)}</textarea></label>`,
+      <label>Beschreibung<textarea name="description" rows="4" placeholder="Ablauf, Treffpunkt, Packliste …">${esc(e.description)}</textarea></label>
+      <label>Bild
+        <select name="image" data-img-preview>
+          ${IMAGES.map(([f, l]) => `<option value="${f}"${(e.image || "standard.svg") === f ? " selected" : ""}>${esc(l)}</option>`).join("")}
+          ${e.image && !IMAGES.some(([f]) => f === e.image) ? `<option value="${esc(e.image)}" selected>Eigenes Bild</option>` : ""}
+        </select>
+      </label>
+      <img class="form-img" src="${esc(imgSrc(e))}" alt="">`,
       (f, btn) => {
         const data = Object.fromEntries(f);
         run(() => API.saveEvent({ ...data, id }), id ? "Termin gespeichert" : "Termin angelegt", btn);
@@ -670,6 +694,12 @@
           ? "Zu viele Versuche – bitte kurz warten und erneut probieren."
           : "Anmeldung fehlgeschlagen: " + err.message;
   }
+
+  document.addEventListener("change", (ev) => {
+    if (!ev.target.matches("[data-img-preview]")) return;
+    const img = ev.target.closest("form").querySelector(".form-img");
+    if (img) img.src = imgSrc({ image: ev.target.value });
+  });
 
   document.addEventListener("submit", async (ev) => {
     if (ev.target.id !== "register-form") return;
