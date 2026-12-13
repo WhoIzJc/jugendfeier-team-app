@@ -558,6 +558,25 @@
     render();
   }
 
+  /* ---------------- Automatische Aktualisierung ----------------
+     Die App auf dem Home-Bildschirm hält alte Dateien gern fest. Beim Öffnen
+     und beim Zurückkehren in die App wird version.json frisch abgefragt;
+     gibt es eine neue Version, lädt die App sich mit neuer Adresse neu. */
+  const APP_VERSION = document.querySelector('meta[name="app-version"]')?.content || "";
+  async function checkForUpdate() {
+    if (!APP_VERSION || APP_VERSION === "__VERSION__") return; // lokal: keine Prüfung
+    try {
+      const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      const { version } = await res.json();
+      if (version && version !== APP_VERSION && sessionStorage.getItem("jf-updated-to") !== version) {
+        sessionStorage.setItem("jf-updated-to", version); // Schutz vor Endlosschleife
+        location.replace(location.pathname + "?v=" + version + location.hash);
+      }
+    } catch { /* offline – egal */ }
+  }
+  checkForUpdate();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
+
   // Nach Anmeldung (Code oder Link) bzw. nach Abmelden neu laden
   API.onAuthChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") boot(); });
   boot();

@@ -28,6 +28,11 @@ jobs:
         run: |
           mkdir site
           cp -r index.html manifest.json css js assets site/
+      - name: Versionsnummer eintragen (damit Handys neue Versionen erkennen)
+        run: |
+          V="${GITHUB_SHA::7}"
+          sed -i "s/__VERSION__/$V/g" site/index.html
+          echo "{\"version\":\"$V\"}" > site/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
