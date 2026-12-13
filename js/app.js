@@ -346,13 +346,7 @@
       ${e.team && e.team.length
         ? `<div class="team-list"><b>Eingetragen (${e.team.length})</b><div class="skills">${teamSorted(e).map((id) => `<span class="tag${id === D.me.id ? " green" : ""}${id === e.lead ? " lead" : ""}">${esc(nameOf(id))}${id === e.lead ? " · Leitung" : ""}</span>`).join("")}</div></div>`
         : '<div class="team-list"><b>Eingetragen</b><p style="margin:6px 0 0;color:var(--muted);font-size:14px">Noch niemand.</p></div>'}
-      <div class="sheet-actions">
-        ${past
-          ? `<button class="btn btn-outline" data-close style="grid-column:1/-1">Schließen</button>`
-          : e.assigned
-            ? `<button class="btn btn-outline" data-action="leave" data-id="${esc(e.id)}">Austragen</button><button class="btn btn-primary" data-placeholder="Kalender-Export">In Kalender</button>`
-            : `<button class="btn btn-outline" data-close>Schließen</button><button class="btn btn-primary" data-action="join" data-id="${esc(e.id)}">Ich bin dabei</button>`}
-      </div>`);
+      <button class="btn btn-outline btn-block" data-close style="margin-top:14px">Schließen</button>`);
   }
 
   function openNews(id) {
@@ -627,8 +621,6 @@
     const act = ev.target.closest("[data-action]");
     if (act) {
       const a = act.dataset.action;
-      if (a === "join") run(() => API.join(act.dataset.id), "Du bist eingetragen 🎉");
-      if (a === "leave") run(() => API.leave(act.dataset.id), "Du bist ausgetragen");
       if (a === "edit-profile") openProfileForm();
       if (a === "new-event") openEventForm(null);
       if (a === "edit-event") openEventForm(act.dataset.id);
