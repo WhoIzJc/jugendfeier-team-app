@@ -72,11 +72,13 @@
     const blue = e.type === "Festveranstaltung" ? " blue" : "";
     const status = past
       ? (e.assigned ? '<span class="tag green">Warst dabei</span>' : "")
-      : e.assigned ? '<span class="tag green">Eingeteilt</span>' : '<span class="tag orange">Teamer gesucht</span>';
+      : e.assigned ? '<span class="tag green">Eingeteilt</span>' : "";
     const noLead = !past && !e.lead ? '<span class="tag red">Leitung fehlt</span>' : "";
     const names = teamSorted(e).map((id) => (id === e.lead ? `<b>${esc(firstNameOf(id))}</b>` : esc(firstNameOf(id))));
     const shown = names.length > 7 ? names.slice(0, 6).join(", ") + ` +${names.length - 6}` : names.join(", ");
     return `
+      <div class="event-wrap">
+      ${isAdmin() ? `<button class="card-edit" data-action="edit-event" data-id="${esc(e.id)}" aria-label="Termin bearbeiten">✎ Bearbeiten</button>` : ""}
       <button class="event${blue}${past ? " past" : ""}" data-event="${esc(e.id)}">
         <div class="date-chip"><span class="d">${d.getDate()}</span><span class="m">${MONTHS[d.getMonth()]}</span></div>
         <div class="event-body">
@@ -86,7 +88,8 @@
           ${names.length ? `<div class="meta team-line">👥 ${shown}</div>` : ""}
           <div class="tags">${status}${noLead}<span class="tag">${esc(e.type)}</span>${e.slots ? `<span class="tag blue">${esc(e.slots)} Teamer</span>` : ""}</div>
         </div>
-      </button>`;
+      </button>
+      </div>`;
   }
 
   function demoNote() {
@@ -102,7 +105,7 @@
     const rest = list.slice(1, 4);
     const n = next ? daysUntil(next.date) : 0;
     const countdown = !next ? "" : n === 0 ? "Heute!" : n === 1 ? "Morgen" : `Noch ${n} Tage`;
-    const openCount = upcoming().filter((e) => !e.assigned).length;
+    const allCount = upcoming().length;
 
     return `
       <h1 class="page-title">Hallo ${esc(D.me.firstName || "Teamer")}! <em>👋</em></h1>
@@ -130,7 +133,7 @@
       <div class="list">${rest.length ? rest.map(eventCard).join("") : '<div class="empty">Keine weiteren Einsätze.</div>'}</div>
 
       <div class="quick">
-        <a class="quick-tile" href="#/veranstaltungen"><span class="qi">${ICON.cal}</span><span><b>Teamer gesucht</b><small>${openCount} offene Termine</small></span></a>
+        <a class="quick-tile" href="#/veranstaltungen"><span class="qi">${ICON.cal}</span><span><b>Alle Termine</b><small>${allCount} kommende Termine</small></span></a>
         <a class="quick-tile blue" href="#/neuigkeiten"><span class="qi">${ICON.news}</span><span><b>Neuigkeiten</b><small>${D.news.length} Beiträge</small></span></a>
       </div>
 
@@ -142,12 +145,12 @@
   // 2) Veranstaltungen
   let filter = "Alle";
   function pageEvents() {
-    const types = ["Alle", "Offen", ...new Set(D.events.map((e) => e.type))];
+    if (filter === "Offen") filter = "Alle";
+    const types = ["Alle", ...new Set(D.events.map((e) => e.type))];
     let list = upcoming();
-    if (filter === "Offen") list = list.filter((e) => !e.assigned);
-    else if (filter !== "Alle") list = list.filter((e) => e.type === filter);
+    if (filter !== "Alle") list = list.filter((e) => e.type === filter);
     let past = D.events.filter(isPast).sort((x, y) => y.date.localeCompare(x.date));
-    if (filter !== "Alle" && filter !== "Offen") past = past.filter((e) => e.type === filter);
+    if (filter !== "Alle") past = past.filter((e) => e.type === filter);
 
     const groups = {};
     list.forEach((e) => {
@@ -158,7 +161,7 @@
 
     return `
       <h1 class="page-title">Veranstaltungen</h1>
-      <p class="page-lead">Alle Termine des Vereins – trag dich ein, wo Teamer gesucht werden.</p>
+      <p class="page-lead">Alle Termine des Vereins – wer dabei ist und wer leitet.</p>
       ${isAdmin() ? `<button class="btn btn-primary btn-block admin-add" data-action="new-event">+ Neuer Termin</button>` : ""}
       <div class="chips">
         ${types.map((t) => `<button class="chip${t === filter ? " active" : ""}" data-filter="${esc(t)}">${esc(t)}</button>`).join("")}
@@ -166,7 +169,7 @@
       ${Object.keys(groups).length
         ? Object.entries(groups).map(([m, evs]) => `<div class="month-label">${m}</div><div class="list">${evs.map(eventCard).join("")}</div>`).join("")
         : '<div class="empty">Keine Veranstaltungen für diesen Filter.</div>'}
-      ${past.length && filter !== "Offen" ? `
+      ${past.length ? `
         <details class="past-block">
           <summary>Vergangene Termine (${past.length})</summary>
           <div class="list">${past.map(eventCard).join("")}</div>
@@ -324,8 +327,13 @@
     if (!e) return;
     const past = daysUntil(e.date) < 0;
     openSheet(`
-      <div class="tags" style="margin:0 0 8px">${e.assigned ? '<span class="tag green">Du bist eingeteilt</span>' : '<span class="tag orange">Teamer gesucht</span>'}<span class="tag">${esc(e.type)}</span></div>
+      <div class="tags" style="margin:0 0 8px">${e.assigned ? '<span class="tag green">Du bist eingeteilt</span>' : ""}<span class="tag">${esc(e.type)}</span></div>
       <h2>${esc(e.title)}</h2>
+      ${isAdmin() ? `<div class="admin-bar admin-top">
+        <button class="btn btn-outline" data-action="edit-event" data-id="${esc(e.id)}">Bearbeiten</button>
+        <button class="btn btn-outline" data-action="team-event" data-id="${esc(e.id)}">Einteilen</button>
+        <button class="btn btn-danger" data-action="delete-event" data-id="${esc(e.id)}">Löschen</button>
+      </div>` : ""}
       <dl>
         <dt>Datum</dt><dd>${fmtLong(e.date)}</dd>
         ${e.time ? `<dt>Zeit</dt><dd>${esc(e.time)}</dd>` : ""}
@@ -338,11 +346,6 @@
       ${e.team && e.team.length
         ? `<div class="team-list"><b>Eingetragen (${e.team.length})</b><div class="skills">${teamSorted(e).map((id) => `<span class="tag${id === D.me.id ? " green" : ""}${id === e.lead ? " lead" : ""}">${esc(nameOf(id))}${id === e.lead ? " · Leitung" : ""}</span>`).join("")}</div></div>`
         : '<div class="team-list"><b>Eingetragen</b><p style="margin:6px 0 0;color:var(--muted);font-size:14px">Noch niemand.</p></div>'}
-      ${isAdmin() ? `<div class="admin-bar">
-        <button class="btn btn-outline" data-action="edit-event" data-id="${esc(e.id)}">Bearbeiten</button>
-        <button class="btn btn-outline" data-action="team-event" data-id="${esc(e.id)}">Einteilen</button>
-        <button class="btn btn-danger" data-action="delete-event" data-id="${esc(e.id)}">Löschen</button>
-      </div>` : ""}
       <div class="sheet-actions">
         ${past
           ? `<button class="btn btn-outline" data-close style="grid-column:1/-1">Schließen</button>`

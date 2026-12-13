@@ -19,7 +19,7 @@ window.APP_DATA = {
   },
 
   // Alle Veranstaltungen (später: Tabelle "events")
-  // assigned = Teamer ist eingeteilt, open = Teamer werden noch gesucht
+  // assigned = Teamer ist eingeteilt
   events: [
     { id: "e0", title: "Herbst-Fahrt Berlin", type: "Fahrt", date: "2026-10-17", time: "07:00 – 21:00", place: "Abfahrt ZOB Magdeburg", assigned: true, slots: "8/8", task: "Fahrtenbegleitung" },
     { id: "e1", title: "Teamer-Treffen Winter", type: "Intern", date: "2026-12-17", time: "18:00 – 20:00", place: "Vereinsräume, Olvenstedter Chaussee 30", assigned: true, slots: null, task: "Teilnahme" },
