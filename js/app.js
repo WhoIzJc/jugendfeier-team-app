@@ -241,12 +241,24 @@
   }
 
   // Login (nur im Live-Modus ohne Sitzung)
+  // Fehler aus dem Mail-Link (z. B. abgelaufen) aus der Adresse lesen und Adresse aufräumen
+  let authError = null;
+  (function readAuthError() {
+    const h = new URLSearchParams(location.hash.slice(1));
+    if (!h.get("error")) return;
+    authError = h.get("error_code") === "otp_expired"
+      ? "Dieser Anmelde-Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an – jeder Link funktioniert nur einmal."
+      : "Anmeldung fehlgeschlagen: " + (h.get("error_description") || h.get("error"));
+    history.replaceState(null, "", location.pathname + location.search);
+  })();
+
   function pageLogin() {
     return `
       <div class="login">
         <img src="assets/logo.webp" alt="" class="login-logo">
         <h1 class="page-title">Jugend<em>FEIER</em> Team</h1>
         <p class="page-lead">Melde dich mit deiner E-Mail-Adresse an. Du bekommst einen Anmelde-Link per Mail – ganz ohne Passwort.</p>
+        ${authError ? `<div class="placeholder-note" style="border-style:solid;text-align:left">${esc(authError)}</div>` : ""}
         <form id="login-form" class="form">
           <label>E-Mail
             <input type="email" name="email" required autocomplete="email" placeholder="vorname@beispiel.de">
