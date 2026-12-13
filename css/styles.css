@@ -362,3 +362,7 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
 .form label.check { flex-direction: row; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; color: var(--ink); }
 .form label.check input { width: 20px; height: 20px; accent-color: var(--orange); flex: none; }
 .news-feature[data-news] { cursor: pointer; }
+
+/* ---------- Code-Login ---------- */
+.code-input { font-size: 26px !important; letter-spacing: .35em; text-align: center; font-weight: 600; }
+.login-links { display: flex; justify-content: space-between; margin-top: 14px; }

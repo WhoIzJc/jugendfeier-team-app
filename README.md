@@ -33,6 +33,18 @@ Danach http://localhost:5173 öffnen.
    (lokal `http://localhost:5173`, später die Hosting-Adresse) und sie bei *Redirect URLs* eintragen.
 6. **Authentication → Sign In / Providers**: „Allow new users to sign up“ ausschalten – so können sich nur eingeladene Teamer anmelden.
 
+### Anmelde-Code in der E-Mail
+
+Die App meldet per **Code** an (nicht per Link), damit es auch in der App auf dem Home-Bildschirm klappt.
+Dafür muss der Code in den E-Mail-Vorlagen stehen: **Authentication → Emails → Templates**, bei **Magic Link** *und* **Confirm sign up** den Inhalt ersetzen durch:
+
+```html
+<h2>Dein Anmelde-Code für die JugendFEIER Team-App</h2>
+<p>Gib diesen Code in der App ein:</p>
+<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+<p>Der Code gilt nur kurz und nur einmal.</p>
+```
+
 ### Teamer hinzufügen
 
 **Authentication → Users → Invite user** und die E-Mail-Adresse eintragen. Beim ersten Login wird automatisch ein Profil in der Tabelle `teamer` angelegt.

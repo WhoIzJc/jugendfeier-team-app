@@ -252,19 +252,36 @@
     history.replaceState(null, "", location.pathname + location.search);
   })();
 
+  // E-Mail merken, falls die App beim Wechsel ins Mail-Programm neu startet
+  const PENDING = "jf-login-email";
+  const pendingEmail = () => localStorage.getItem(PENDING) || "";
+
   function pageLogin() {
+    const email = pendingEmail();
     return `
       <div class="login">
         <img src="assets/logo.webp" alt="" class="login-logo">
         <h1 class="page-title">Jugend<em>FEIER</em> Team</h1>
-        <p class="page-lead">Melde dich mit deiner E-Mail-Adresse an. Du bekommst einen Anmelde-Link per Mail – ganz ohne Passwort.</p>
         ${authError ? `<div class="placeholder-note" style="border-style:solid;text-align:left">${esc(authError)}</div>` : ""}
+        ${email ? `
+        <p class="page-lead">Wir haben dir einen Anmelde-Code an <b>${esc(email)}</b> geschickt. Gib ihn hier ein.</p>
+        <form id="code-form" class="form">
+          <label>Code aus der E-Mail
+            <input name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="123456" class="code-input">
+          </label>
+          <button class="btn btn-primary btn-block" type="submit">Anmelden</button>
+        </form>
+        <div class="login-links">
+          <button class="link-btn" data-action="resend-code">Code erneut senden</button>
+          <button class="link-btn" data-action="other-email">Andere E-Mail</button>
+        </div>` : `
+        <p class="page-lead">Melde dich mit deiner E-Mail-Adresse an. Du bekommst einen Anmelde-Code per Mail – ganz ohne Passwort.</p>
         <form id="login-form" class="form">
           <label>E-Mail
             <input type="email" name="email" required autocomplete="email" placeholder="vorname@beispiel.de">
           </label>
-          <button class="btn btn-primary btn-block" type="submit">Anmelde-Link senden</button>
-        </form>
+          <button class="btn btn-primary btn-block" type="submit">Code senden</button>
+        </form>`}
         <p class="login-hint">Noch keinen Zugang? Wende dich an das Team der JugendFEIER – nur eingetragene Teamer können sich anmelden.</p>
       </div>`;
   }
@@ -467,6 +484,8 @@
       if (a === "delete-news" && confirm("Diesen Beitrag wirklich löschen?"))
         run(() => API.deleteNews(act.dataset.id), "Beitrag gelöscht");
       if (a === "logout") API.signOut().then(() => { D = null; render(); });
+      if (a === "resend-code") sendCode(pendingEmail(), act);
+      if (a === "other-email") { localStorage.removeItem(PENDING); render(); }
       return;
     }
     const evBtn = ev.target.closest("[data-event]");
@@ -478,25 +497,49 @@
     if (f) { filter = f.dataset.filter; render(); }
   });
 
-  document.addEventListener("submit", async (ev) => {
-    if (ev.target.id !== "login-form") return;
-    ev.preventDefault();
-    const btn = ev.target.querySelector("button");
-    const email = new FormData(ev.target).get("email").trim();
-    btn.disabled = true;
+  function loginError(err) {
+    return /signups not allowed|user not found/i.test(err.message)
+      ? "Diese E-Mail ist nicht als Teamer eingetragen."
+      : /rate limit|security purposes|you can only request/i.test(err.message)
+        ? "Zu viele Versuche – bitte eine Minute warten und erneut probieren."
+        : /expired|invalid/i.test(err.message)
+          ? "Der Code stimmt nicht oder ist abgelaufen. Prüfe ihn oder fordere einen neuen an."
+          : "Anmeldung fehlgeschlagen: " + err.message;
+  }
+
+  async function sendCode(email, btn) {
+    if (btn) btn.disabled = true;
     try {
       await API.sendLoginLink(email);
-      view.querySelector(".login").insertAdjacentHTML("beforeend",
-        `<div class="placeholder-note" style="border-style:solid"><b>Link verschickt!</b> Schau in dein Postfach (${esc(email)}) und tippe auf den Link.</div>`);
-      ev.target.remove();
+      localStorage.setItem(PENDING, email);
+      authError = null;
+      render();
+      toast("Code verschickt – schau in dein Postfach");
+      view.querySelector(".code-input")?.focus();
     } catch (err) {
-      const msg = /signups not allowed|user not found/i.test(err.message)
-        ? "Diese E-Mail ist nicht als Teamer eingetragen."
-        : /rate limit|security purposes/i.test(err.message)
-          ? "Zu viele Versuche – bitte kurz warten und erneut probieren."
-          : "Anmeldung fehlgeschlagen: " + err.message;
-      toast(msg);
-      btn.disabled = false;
+      toast(loginError(err));
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  document.addEventListener("submit", async (ev) => {
+    if (ev.target.id === "login-form") {
+      ev.preventDefault();
+      sendCode(new FormData(ev.target).get("email").trim(), ev.target.querySelector("button"));
+    }
+    if (ev.target.id === "code-form") {
+      ev.preventDefault();
+      const btn = ev.target.querySelector("button");
+      const code = new FormData(ev.target).get("code").replace(/\D/g, "");
+      btn.disabled = true;
+      try {
+        await API.verifyCode(pendingEmail(), code);
+        localStorage.removeItem(PENDING);
+        // boot() läuft über onAuthChange("SIGNED_IN")
+      } catch (err) {
+        toast(loginError(err));
+        btn.disabled = false;
+      }
     }
   });
 
@@ -515,7 +558,7 @@
     render();
   }
 
-  // Nach Klick auf den Magic Link bzw. nach Abmelden neu laden
+  // Nach Anmeldung (Code oder Link) bzw. nach Abmelden neu laden
   API.onAuthChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") boot(); });
   boot();
 })();

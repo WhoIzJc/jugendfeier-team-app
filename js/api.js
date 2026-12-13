@@ -5,7 +5,12 @@
 window.API = (function () {
   const cfg = window.APP_CONFIG || {};
   const live = Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
-  const sb = live && window.supabase ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey) : null;
+  // Sitzung im Gerät speichern, damit man in der App (Home-Bildschirm) angemeldet bleibt
+  const sb = live && window.supabase
+    ? window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "jf-team-auth" },
+      })
+    : null;
   const demo = window.APP_DATA;
 
   function check(res) {
@@ -25,12 +30,24 @@ window.API = (function () {
     return data.session ? data.session.user : null;
   }
 
-  // Magic Link: nur bereits angelegte Teamer bekommen einen Link (shouldCreateUser: false)
+  // Code per Mail: nur bereits angelegte Teamer bekommen einen (shouldCreateUser: false)
   async function sendLoginLink(email) {
     const res = await needClient().auth.signInWithOtp({
       email,
       options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
     });
+    if (res.error) throw new Error(res.error.message);
+  }
+
+  // Code aus der Mail prüfen. Noch nicht bestätigte Konten bekommen eine
+  // "Bestätigen"-Mail – deren Code hat den Typ "signup".
+  async function verifyCode(email, token) {
+    const c = needClient();
+    let res = await c.auth.verifyOtp({ email, token, type: "email" });
+    if (res.error) {
+      const second = await c.auth.verifyOtp({ email, token, type: "signup" });
+      if (!second.error) res = second;
+    }
     if (res.error) throw new Error(res.error.message);
   }
 
@@ -188,5 +205,5 @@ window.API = (function () {
     check(await needLive().from("news").delete().eq("id", id));
   }
 
-  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, sendLoginLink, signOut, onAuthChange, load, join, leave, updateProfile };
+  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, sendLoginLink, verifyCode, signOut, onAuthChange, load, join, leave, updateProfile };
 })();
