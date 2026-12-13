@@ -347,3 +347,18 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
 .login .form { text-align: left; margin-top: 8px; }
 .login-logo { width: 96px; height: 96px; margin: 0 auto 14px; }
 .login-hint { color: var(--muted); font-size: 13px; margin-top: 18px; }
+
+/* ---------- Admin ---------- */
+.admin-add { margin-bottom: 14px; }
+.admin-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.btn-danger { background: #fff; color: #C0392B; border: 1.5px solid #E8B4AE; }
+.team-list { margin-top: 14px; font-size: 14px; }
+.team-list b { display: block; margin-bottom: 6px; }
+.form textarea { font: inherit; font-size: 16px; color: var(--ink); border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 12px; resize: vertical; }
+.form textarea:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px var(--orange-soft); }
+.check-list { display: flex; flex-direction: column; border: 1.5px solid var(--line); border-radius: 12px; max-height: 45vh; overflow: auto; }
+.check-list .check { padding: 12px; border-bottom: 1px solid var(--line); }
+.check-list .check:last-child { border-bottom: none; }
+.form label.check { flex-direction: row; align-items: center; gap: 10px; font-size: 15px; font-weight: 500; color: var(--ink); }
+.form label.check input { width: 20px; height: 20px; accent-color: var(--orange); flex: none; }
+.news-feature[data-news] { cursor: pointer; }

@@ -40,7 +40,7 @@ Danach http://localhost:5173 öffnen.
 ### Admins
 
 Admins dürfen Termine und News anlegen und andere Teamer einteilen. Im **Table Editor** in der Tabelle `teamer` bei der Person `is_admin` auf `true` setzen.
-Termine (`events`) und News (`news`) pflegt man vorerst direkt im Table Editor.
+Admins sehen in der App zusätzlich „+ Neuer Termin“ / „+ Neuer Beitrag“ sowie bei jedem Termin bzw. Beitrag „Bearbeiten“, „Einteilen“ und „Löschen“.
 
 ## Datenbank
 

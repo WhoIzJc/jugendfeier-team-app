@@ -15,7 +15,6 @@ window.APP_DATA = {
     since: 2023,
     email: "max.mustermann@example.org",
     phone: "0170 0000000",
-    shirt: "L",
     skills: ["Erste Hilfe", "Moderation", "Fahrtenbegleitung", "Bühne & Technik"],
   },
 
@@ -38,6 +37,5 @@ window.APP_DATA = {
     { id: "n1", pinned: true, date: "2026-12-10", title: "Der Katalog 2027 ist da!", text: "Alle Termine, Fahrten und Angebote für das JugendFEIER-Jahr 2027 – jetzt online als PDF.", image: "assets/collage.webp", tag: "Katalog" },
     { id: "n2", date: "2026-12-05", title: "Rückblick: JugendFEIER 2025 in Zahlen", text: "8 Veranstaltungstage, 1532 Teilnehmer und 43 Personen hinter den Kulissen – danke an alle Teamer!", image: "assets/zeitung-2025.webp", tag: "Zeitung" },
     { id: "n3", date: "2026-11-28", title: "Erste-Hilfe-Kurs für Teamer", text: "Platzhalter: Für alle Teamer ohne gültigen Nachweis bieten wir im Januar einen Kurs an.", tag: "Schulung" },
-    { id: "n4", date: "2026-11-15", title: "Neue Teamer-Shirts", text: "Platzhalter: Bitte trage deine Größe im Profil ein, damit wir richtig bestellen.", tag: "Intern" },
   ],
 };

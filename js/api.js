@@ -49,14 +49,14 @@ window.API = (function () {
     if (!live) return loadDemo();
     const c = needClient();
     const user = await getUser();
-    const [teamer, events, assignments, news] = await Promise.all([
-      c.from("teamer").select("*").eq("id", user.id).maybeSingle().then(check),
+    const [allTeamer, events, assignments, news] = await Promise.all([
+      c.from("teamer").select("*").order("first_name").then(check),
       c.from("events").select("*").order("date").then(check),
       c.from("event_assignments").select("event_id, teamer_id").then(check),
       c.from("news").select("*").order("pinned", { ascending: false }).order("published_at", { ascending: false }).then(check),
     ]);
 
-    const t = teamer || {};
+    const t = allTeamer.find((x) => x.id === user.id) || {};
     return {
       me: {
         id: user.id,
@@ -66,7 +66,6 @@ window.API = (function () {
         role: t.role || "Teamer",
         since: t.since || new Date().getFullYear(),
         phone: t.phone || "",
-        shirt: t.shirt_size || "",
         skills: t.skills || [],
         isAdmin: Boolean(t.is_admin),
       },
@@ -81,6 +80,8 @@ window.API = (function () {
           place: e.place || "",
           task: e.task || "",
           description: e.description || "",
+          needed: e.needed,
+          team: team.map((a) => a.teamer_id),
           assigned: team.some((a) => a.teamer_id === user.id),
           slots: e.needed ? `${team.length}/${e.needed}` : null,
         };
@@ -94,11 +95,15 @@ window.API = (function () {
         image: n.image_url,
         tag: n.tag || "Info",
       })),
+      teamers: allTeamer.map((x) => ({ id: x.id, name: `${x.first_name} ${x.last_name}`.trim() || "Ohne Namen" })),
     };
   }
 
   function loadDemo() {
-    return JSON.parse(JSON.stringify({ me: demo.me, events: demo.events, news: demo.news }));
+    const d = JSON.parse(JSON.stringify({ me: demo.me, events: demo.events, news: demo.news }));
+    d.events.forEach((e) => { e.team = e.assigned ? [d.me.id] : []; });
+    d.teamers = [{ id: d.me.id, name: `${d.me.firstName} ${d.me.lastName}` }];
+    return d;
   }
 
   /* ---------- Aktionen ---------- */
@@ -139,10 +144,49 @@ window.API = (function () {
       first_name: p.firstName,
       last_name: p.lastName,
       phone: p.phone || null,
-      shirt_size: p.shirt || null,
       skills: p.skills,
     }).eq("id", user.id));
   }
 
-  return { live, getUser, sendLoginLink, signOut, onAuthChange, load, join, leave, updateProfile };
+  /* ---------- Admin (nur mit is_admin, sonst blockt die Datenbank) ---------- */
+
+  function needLive() {
+    if (!live) throw new Error("Im Demo-Modus nicht verfügbar");
+    return needClient();
+  }
+
+  async function saveEvent(e) {
+    const c = needLive();
+    const row = {
+      title: e.title, type: e.type, date: e.date,
+      time_text: e.time || null, place: e.place || null, task: e.task || null,
+      needed: e.needed ? Number(e.needed) : null, description: e.description || null,
+    };
+    check(e.id ? await c.from("events").update(row).eq("id", e.id) : await c.from("events").insert(row));
+  }
+
+  async function deleteEvent(id) {
+    check(await needLive().from("events").delete().eq("id", id));
+  }
+
+  // Einteilung setzen: neue Teamer hinzufügen, abgewählte entfernen
+  async function setTeam(eventId, newIds, oldIds) {
+    const c = needLive();
+    const add = newIds.filter((id) => !oldIds.includes(id));
+    const remove = oldIds.filter((id) => !newIds.includes(id));
+    if (add.length) check(await c.from("event_assignments").insert(add.map((teamer_id) => ({ event_id: eventId, teamer_id }))));
+    if (remove.length) check(await c.from("event_assignments").delete().eq("event_id", eventId).in("teamer_id", remove));
+  }
+
+  async function saveNews(n) {
+    const c = needLive();
+    const row = { title: n.title, body: n.text, tag: n.tag || null, image_url: n.image || null, pinned: Boolean(n.pinned) };
+    check(n.id ? await c.from("news").update(row).eq("id", n.id) : await c.from("news").insert(row));
+  }
+
+  async function deleteNews(id) {
+    check(await needLive().from("news").delete().eq("id", id));
+  }
+
+  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, sendLoginLink, signOut, onAuthChange, load, join, leave, updateProfile };
 })();

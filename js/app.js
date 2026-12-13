@@ -38,6 +38,9 @@
   const fmtShort = (iso) => { const d = parse(iso); return `${d.getDate()}. ${MONTHS_LONG[d.getMonth()]}`; };
   const upcoming = () => D.events.filter((e) => daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const mine = () => upcoming().filter((e) => e.assigned);
+  const isAdmin = () => Boolean(D && D.me.isAdmin);
+  const TYPES = ["Intern", "Bildung & Freizeit", "Fahrt", "Festveranstaltung"];
+  const nameOf = (id) => (D.teamers.find((t) => t.id === id) || {}).name || "Unbekannt";
   const initials = (m) => ((m.firstName[0] || "") + (m.lastName[0] || "")).toUpperCase() || "?";
 
   function toast(msg) {
@@ -142,6 +145,7 @@
     return `
       <h1 class="page-title">Veranstaltungen</h1>
       <p class="page-lead">Alle Termine des Vereins – trag dich ein, wo Teamer gesucht werden.</p>
+      ${isAdmin() ? `<button class="btn btn-primary btn-block admin-add" data-action="new-event">+ Neuer Termin</button>` : ""}
       <div class="chips">
         ${types.map((t) => `<button class="chip${t === filter ? " active" : ""}" data-filter="${esc(t)}">${esc(t)}</button>`).join("")}
       </div>
@@ -155,20 +159,21 @@
   // 3) Neuigkeiten
   function pageNews() {
     if (!D.news.length) {
-      return `<h1 class="page-title">Neuigkeiten</h1><div class="empty">Noch keine Beiträge.</div>${catalogBanner()}`;
+      return `<h1 class="page-title">Neuigkeiten</h1>${isAdmin() ? `<button class="btn btn-primary btn-block admin-add" data-action="new-news">+ Neuer Beitrag</button>` : ""}<div class="empty">Noch keine Beiträge.</div>${catalogBanner()}`;
     }
     const [feature, ...rest] = [...D.news].sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.date.localeCompare(a.date));
     return `
       <h1 class="page-title">Neuigkeiten</h1>
       <p class="page-lead">Infos aus dem Verein und dem Team.</p>
+      ${isAdmin() ? `<button class="btn btn-primary btn-block admin-add" data-action="new-news">+ Neuer Beitrag</button>` : ""}
 
-      <article class="news-feature">
+      <article class="news-feature" data-news="${esc(feature.id)}">
         ${feature.image ? `<img src="${esc(feature.image)}" alt="">` : ""}
         <div class="nf-body">
           <span class="tag orange">${feature.pinned ? "📌 " : ""}${esc(feature.tag)}</span>
           <h3>${esc(feature.title)}</h3>
           <p>${esc(feature.text)}</p>
-          <div style="margin-top:14px"><a class="btn btn-primary" href="${esc(CATALOG)}" target="_blank" rel="noopener">${ICON.book} Katalog öffnen</a></div>
+          ${/katalog/i.test(feature.tag + feature.title) ? `<div style="margin-top:14px"><a class="btn btn-primary" href="${esc(CATALOG)}" target="_blank" rel="noopener">${ICON.book} Katalog öffnen</a></div>` : ""}
         </div>
       </article>
 
@@ -205,6 +210,7 @@
         <div class="avatar">${esc(initials(m))}</div>
         <h2>${esc(m.firstName)} ${esc(m.lastName)}</h2>
         <div class="role">${esc(m.role)} · dabei seit ${esc(m.since)}</div>
+        ${m.isAdmin ? '<span class="tag blue" style="margin-top:8px;display:inline-block">Admin</span>' : ""}
         <div class="stats">
           <div class="stat"><b>${past}</b><small>Einsätze</small></div>
           <div class="stat"><b>${planned}</b><small>Geplant</small></div>
@@ -217,7 +223,6 @@
       <div class="panel">
         ${row(ICON.mail, "E-Mail (Login)", m.email, 'data-placeholder="E-Mail ändern"')}
         ${row(ICON.phone, "Telefon", m.phone || "– noch nicht eingetragen –", 'data-action="edit-profile"')}
-        ${row(ICON.shirt, "T-Shirt-Größe", m.shirt || "– noch nicht eingetragen –", 'data-action="edit-profile"')}
       </div>
 
       <div class="section-head"><h2>Qualifikationen</h2></div>
@@ -278,7 +283,13 @@
         ${e.task ? `<dt>Aufgabe</dt><dd>${esc(e.task)}</dd>` : ""}
         ${e.slots ? `<dt>Besetzung</dt><dd>${esc(e.slots)} Teamer</dd>` : ""}
       </dl>
-      <p style="color:var(--muted);font-size:14px;margin:0">${esc(e.description || "Weitere Infos zu Ablauf, Treffpunkt und Packliste folgen.")}</p>
+      <p style="color:var(--muted);font-size:14px;margin:0;white-space:pre-line">${esc(e.description || "Weitere Infos zu Ablauf, Treffpunkt und Packliste folgen.")}</p>
+      ${e.team && e.team.length ? `<div class="team-list"><b>Dabei (${e.team.length})</b><div class="skills">${e.team.map((id) => `<span class="tag${id === D.me.id ? " green" : ""}">${esc(nameOf(id))}</span>`).join("")}</div></div>` : ""}
+      ${isAdmin() ? `<div class="admin-bar">
+        <button class="btn btn-outline" data-action="edit-event" data-id="${esc(e.id)}">Bearbeiten</button>
+        <button class="btn btn-outline" data-action="team-event" data-id="${esc(e.id)}">Einteilen</button>
+        <button class="btn btn-danger" data-action="delete-event" data-id="${esc(e.id)}">Löschen</button>
+      </div>` : ""}
       <div class="sheet-actions">
         ${past
           ? `<button class="btn btn-outline" data-close style="grid-column:1/-1">Schließen</button>`
@@ -296,12 +307,15 @@
       <div class="news-date">${fmtShort(n.date)} · ${esc(n.tag)}</div>
       <h2 style="margin:4px 0 10px">${esc(n.title)}</h2>
       <p style="line-height:1.5;white-space:pre-line">${esc(n.text)}</p>
+      ${isAdmin() ? `<div class="admin-bar">
+        <button class="btn btn-outline" data-action="edit-news" data-id="${esc(n.id)}">Bearbeiten</button>
+        <button class="btn btn-danger" data-action="delete-news" data-id="${esc(n.id)}">Löschen</button>
+      </div>` : ""}
       <button class="btn btn-outline btn-block" data-close style="margin-top:12px">Schließen</button>`);
   }
 
   function openProfileForm() {
     const m = D.me;
-    const sizes = ["", "XS", "S", "M", "L", "XL", "XXL", "3XL"];
     const bd = openSheet(`
       <h2>Profil bearbeiten</h2>
       <form id="profile-form" class="form" style="margin-top:14px">
@@ -310,9 +324,6 @@
           <label>Nachname<input name="lastName" value="${esc(m.lastName)}"></label>
         </div>
         <label>Telefon<input name="phone" type="tel" value="${esc(m.phone)}" autocomplete="tel"></label>
-        <label>T-Shirt-Größe
-          <select name="shirt">${sizes.map((s) => `<option value="${s}"${s === m.shirt ? " selected" : ""}>${s || "– bitte wählen –"}</option>`).join("")}</select>
-        </label>
         <label>Qualifikationen <small>(mit Komma trennen)</small><input name="skills" value="${esc(m.skills.join(", "))}" placeholder="z. B. Erste Hilfe, Juleica"></label>
         <div class="sheet-actions">
           <button class="btn btn-outline" type="button" data-close>Abbrechen</button>
@@ -326,15 +337,76 @@
         firstName: f.get("firstName").trim(),
         lastName: f.get("lastName").trim(),
         phone: f.get("phone").trim(),
-        shirt: f.get("shirt"),
         skills: f.get("skills").split(",").map((s) => s.trim()).filter(Boolean),
       };
       await run(() => API.updateProfile(p), "Profil gespeichert");
     });
   }
 
+  /* ---------------- Admin-Formulare ---------------- */
+  function openForm(title, fieldsHtml, onSubmit) {
+    const bd = openSheet(`
+      <h2>${esc(title)}</h2>
+      <form class="form" style="margin-top:14px">
+        ${fieldsHtml}
+        <div class="sheet-actions">
+          <button class="btn btn-outline" type="button" data-close>Abbrechen</button>
+          <button class="btn btn-primary" type="submit">Speichern</button>
+        </div>
+      </form>`);
+    bd.querySelector("form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      ev.submitter && (ev.submitter.disabled = true);
+      onSubmit(new FormData(ev.target), ev.submitter);
+    });
+  }
+
+  function openEventForm(id) {
+    const e = D.events.find((x) => x.id === id) || { type: "Bildung & Freizeit" };
+    openForm(id ? "Termin bearbeiten" : "Neuer Termin", `
+      <label>Titel<input name="title" value="${esc(e.title)}" required></label>
+      <div class="form-row">
+        <label>Datum<input name="date" type="date" value="${esc(e.date)}" required></label>
+        <label>Uhrzeit<input name="time" value="${esc(e.time)}" placeholder="14:00 – 18:00"></label>
+      </div>
+      <label>Art<select name="type">${TYPES.map((t) => `<option${t === e.type ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Ort<input name="place" value="${esc(e.place)}"></label>
+      <div class="form-row">
+        <label>Aufgabe<input name="task" value="${esc(e.task)}" placeholder="z. B. Betreuung"></label>
+        <label>Teamer gebraucht<input name="needed" type="number" min="0" value="${esc(e.needed)}"></label>
+      </div>
+      <label>Beschreibung<textarea name="description" rows="4" placeholder="Ablauf, Treffpunkt, Packliste …">${esc(e.description)}</textarea></label>`,
+      (f, btn) => {
+        const data = Object.fromEntries(f);
+        run(() => API.saveEvent({ ...data, id }), id ? "Termin gespeichert" : "Termin angelegt", btn);
+      });
+  }
+
+  function openTeamForm(id) {
+    const e = D.events.find((x) => x.id === id);
+    if (!e) return;
+    openForm(`Einteilen: ${e.title}`, `
+      <p style="margin:0;color:var(--muted);font-size:14px">${e.needed ? `${e.needed} Teamer gebraucht · ` : ""}Häkchen setzen, wer dabei ist.</p>
+      <div class="check-list">
+        ${D.teamers.map((t) => `<label class="check"><input type="checkbox" name="t" value="${esc(t.id)}"${e.team.includes(t.id) ? " checked" : ""}><span>${esc(t.name)}</span></label>`).join("")}
+      </div>`,
+      (f, btn) => run(() => API.setTeam(id, f.getAll("t"), e.team), "Einteilung gespeichert", btn));
+  }
+
+  function openNewsForm(id) {
+    const n = D.news.find((x) => x.id === id) || {};
+    openForm(id ? "Beitrag bearbeiten" : "Neuer Beitrag", `
+      <label>Titel<input name="title" value="${esc(n.title)}" required></label>
+      <label>Kategorie<input name="tag" value="${esc(n.tag)}" placeholder="z. B. Intern, Schulung, Zeitung"></label>
+      <label>Text<textarea name="text" rows="6" required>${esc(n.text)}</textarea></label>
+      <label>Bild-Adresse <small>(optional, Link zu einem Bild)</small><input name="image" type="url" value="${esc(n.image)}" placeholder="https://…"></label>
+      <label class="check"><input type="checkbox" name="pinned"${n.pinned ? " checked" : ""}><span>Oben anpinnen</span></label>`,
+      (f, btn) => run(() => API.saveNews({ title: f.get("title"), tag: f.get("tag"), text: f.get("text"), image: f.get("image"), pinned: f.has("pinned"), id }),
+        id ? "Beitrag gespeichert" : "Beitrag veröffentlicht", btn));
+  }
+
   // Aktion ausführen, Daten neu laden, neu zeichnen
-  async function run(fn, okMsg) {
+  async function run(fn, okMsg, btn) {
     try {
       await fn();
       D = await API.load();
@@ -343,6 +415,7 @@
       if (okMsg) toast(okMsg);
     } catch (err) {
       toast("Fehler: " + err.message);
+      if (btn) btn.disabled = false;
     }
   }
 
@@ -372,11 +445,21 @@
       if (a === "join") run(() => API.join(act.dataset.id), "Du bist eingetragen 🎉");
       if (a === "leave") run(() => API.leave(act.dataset.id), "Du bist ausgetragen");
       if (a === "edit-profile") openProfileForm();
+      if (a === "new-event") openEventForm(null);
+      if (a === "edit-event") openEventForm(act.dataset.id);
+      if (a === "team-event") openTeamForm(act.dataset.id);
+      if (a === "delete-event" && confirm("Diesen Termin wirklich löschen? Die Einteilungen gehen dabei verloren."))
+        run(() => API.deleteEvent(act.dataset.id), "Termin gelöscht");
+      if (a === "new-news") openNewsForm(null);
+      if (a === "edit-news") openNewsForm(act.dataset.id);
+      if (a === "delete-news" && confirm("Diesen Beitrag wirklich löschen?"))
+        run(() => API.deleteNews(act.dataset.id), "Beitrag gelöscht");
       if (a === "logout") API.signOut().then(() => { D = null; render(); });
       return;
     }
     const evBtn = ev.target.closest("[data-event]");
     if (evBtn) { openEvent(evBtn.dataset.event); return; }
+    if (ev.target.closest("a")) return;
     const nBtn = ev.target.closest("[data-news]");
     if (nBtn) { openNews(nBtn.dataset.news); return; }
     const f = ev.target.closest("[data-filter]");
