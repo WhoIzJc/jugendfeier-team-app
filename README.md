@@ -40,7 +40,13 @@ Dafür in Supabase einstellen – **Authentication → Sign In / Providers → E
 - „Allow new users to sign up“: **an**
 - „Confirm email“: **aus** (sonst wäre eine Bestätigungs-Mail nötig)
 
-Und einmal [`supabase/update-2-registrierung.sql`](supabase/update-2-registrierung.sql) im SQL Editor ausführen.
+Und einmal [`supabase/update-2-registrierung.sql`](supabase/update-2-registrierung.sql) und danach
+[`supabase/update-3-teamer-ohne-konto.sql`](supabase/update-3-teamer-ohne-konto.sql) im SQL Editor ausführen.
+
+**Teamer ohne Konto:** Admins können unter *Profil → Verwaltung* Namen anlegen und diese schon einteilen.
+Erstellt die Person später ein Konto, wählt der Admin beim Freischalten ihren Namen aus –
+Einteilungen und Admin-Rechte gehen dann auf das Konto über.
+Namenslisten (z. B. die Teamerverteilung) gehören **nicht** in dieses öffentliche Repo.
 
 **Passwort vergessen / altes Konto ohne Passwort:** [`supabase/passwort-setzen.sql`](supabase/passwort-setzen.sql) im SQL Editor ausführen (E-Mail und Passwort vorher eintragen).
 

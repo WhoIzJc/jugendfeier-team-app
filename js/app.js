@@ -377,20 +377,54 @@
   }
 
   function openTeamerAdmin() {
-    const list = [...D.teamers].sort((a, b) => a.approved - b.approved || a.name.localeCompare(b.name));
+    const byName = (x, y) => x.name.localeCompare(y.name, "de");
+    const pending = D.teamers.filter((t) => t.hasAccount && !t.approved).sort(byName);
+    const accounts = D.teamers.filter((t) => t.hasAccount && t.approved).sort(byName);
+    const names = D.teamers.filter((t) => !t.hasAccount).sort(byName);
+    const guess = (t) => names.find((n) => n.firstName && n.firstName.toLowerCase() === (t.firstName || "").toLowerCase());
+    const adminTag = (t) => (t.isAdmin ? ' <span class="tag blue">Admin</span>' : "");
     openSheet(`
       <h2>Teamer verwalten</h2>
-      <p style="color:var(--muted);font-size:14px;margin:6px 0 14px">Neue Konten sehen erst etwas, wenn du sie freischaltest.</p>
+      ${pending.length ? `
+        <h3 class="sheet-sub">Warten auf Freischaltung</h3>
+        <div class="panel">
+          ${pending.map((t) => `
+            <div class="panel-row pending-row">
+              <span class="pl"><span>${esc(t.name)}</span><small>${esc(t.email)}</small></span>
+              <label class="link-pick">Ist auf der Liste als
+                <select data-link-for="${esc(t.id)}">
+                  <option value="">– neu, nicht auf der Liste –</option>
+                  ${names.map((n) => `<option value="${esc(n.id)}"${guess(t) === n ? " selected" : ""}>${esc(n.name)}${n.isAdmin ? " (Admin)" : ""}</option>`).join("")}
+                </select>
+              </label>
+              <button class="btn btn-primary btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="1">Freischalten</button>
+            </div>`).join("")}
+        </div>
+        <p class="sheet-note">Wählst du einen Namen aus der Liste, bekommt das Konto dessen Einteilungen und ggf. Admin-Rechte.</p>` : ""}
+
+      <h3 class="sheet-sub">Mit Konto (${accounts.length})</h3>
       <div class="panel">
-        ${list.map((t) => `
+        ${accounts.map((t) => `
           <div class="panel-row">
-            <span class="pl"><span>${esc(t.name)}${t.isAdmin ? ' <span class="tag blue">Admin</span>' : ""}</span><small>${esc(t.email)}</small></span>
+            <span class="pl"><span>${esc(t.name)}${adminTag(t)}</span><small>${esc(t.email)}</small></span>
             ${t.id === D.me.id ? '<span class="tag green">Du</span>'
-              : t.approved
-                ? `<button class="btn btn-danger btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="0">Sperren</button>`
-                : `<button class="btn btn-primary btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="1">Freischalten</button>`}
+              : `<button class="btn btn-danger btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="0">Sperren</button>`}
           </div>`).join("")}
       </div>
+
+      <h3 class="sheet-sub">Noch ohne Konto (${names.length})</h3>
+      <div class="panel">
+        ${names.map((t) => `
+          <div class="panel-row">
+            <span class="pl"><span>${esc(t.name)}${adminTag(t)}</span><small>Kann schon eingeteilt werden</small></span>
+            <button class="btn btn-outline btn-sm" data-action="delete-name" data-id="${esc(t.id)}">Entfernen</button>
+          </div>`).join("") || '<div class="panel-row"><span class="pl"><small>Niemand</small></span></div>'}
+      </div>
+      <form id="add-name-form" class="add-name">
+        <input name="first" placeholder="Vorname" required>
+        <input name="last" placeholder="Nachname (optional)">
+        <button class="btn btn-primary btn-sm" type="submit">+ Hinzufügen</button>
+      </form>
       <button class="btn btn-outline btn-block" data-close style="margin-top:14px">Schließen</button>`);
   }
 
@@ -533,8 +567,15 @@
       if (a === "manage-teamer") openTeamerAdmin();
       if (a === "approve") {
         const ok = act.dataset.ok === "1";
+        const linkTo = ok ? document.querySelector(`[data-link-for="${act.dataset.id}"]`)?.value : "";
         if (ok || confirm("Diesen Teamer sperren? Er sieht dann keine Termine und News mehr."))
-          run(() => API.setApproved(act.dataset.id, ok), ok ? "Freigeschaltet" : "Gesperrt").then(() => { if (D && !D.pending) openTeamerAdmin(); });
+          run(() => (linkTo ? API.linkTeamer(act.dataset.id, linkTo) : API.setApproved(act.dataset.id, ok)), ok ? "Freigeschaltet" : "Gesperrt")
+            .then(() => { if (D && !D.pending) openTeamerAdmin(); });
+      }
+      if (a === "delete-name") {
+        const t = D.teamers.find((x) => x.id === act.dataset.id);
+        if (t && confirm(`${t.name} von der Liste entfernen? Die Einteilungen gehen verloren.`))
+          run(() => API.deleteTeamerName(t.id), "Entfernt").then(() => openTeamerAdmin());
       }
       return;
     }
@@ -556,6 +597,13 @@
           ? "Zu viele Versuche – bitte kurz warten und erneut probieren."
           : "Anmeldung fehlgeschlagen: " + err.message;
   }
+
+  document.addEventListener("submit", (ev) => {
+    if (ev.target.id !== "add-name-form") return;
+    ev.preventDefault();
+    const f = new FormData(ev.target);
+    run(() => API.addTeamerName(f.get("first").trim(), f.get("last").trim()), "Hinzugefügt").then(() => openTeamerAdmin());
+  });
 
   document.addEventListener("submit", async (ev) => {
     if (ev.target.id !== "register-form") return;

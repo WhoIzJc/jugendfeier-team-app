@@ -119,8 +119,10 @@ window.API = (function () {
         id: x.id,
         name: `${x.first_name} ${x.last_name}`.trim() || "Ohne Namen",
         email: x.email || "",
+        firstName: x.first_name || "",
         approved: x.approved !== false,
         isAdmin: Boolean(x.is_admin),
+        hasAccount: x.has_account !== false,
       })),
     };
   }
@@ -128,7 +130,7 @@ window.API = (function () {
   function loadDemo() {
     const d = JSON.parse(JSON.stringify({ me: demo.me, events: demo.events, news: demo.news }));
     d.events.forEach((e) => { e.team = e.assigned ? [d.me.id] : []; });
-    d.teamers = [{ id: d.me.id, name: `${d.me.firstName} ${d.me.lastName}`, email: d.me.email, approved: true, isAdmin: false }];
+    d.teamers = [{ id: d.me.id, name: `${d.me.firstName} ${d.me.lastName}`, email: d.me.email, firstName: d.me.firstName, approved: true, isAdmin: false, hasAccount: true }];
     return d;
   }
 
@@ -210,6 +212,19 @@ window.API = (function () {
     check(n.id ? await c.from("news").update(row).eq("id", n.id) : await c.from("news").insert(row));
   }
 
+  // Konto mit einem Namen ohne Konto verknüpfen (übernimmt Einteilungen + Admin-Rechte) und freischalten
+  async function linkTeamer(accountId, placeholderId) {
+    check(await needLive().rpc("link_teamer", { account_id: accountId, placeholder_id: placeholderId }));
+  }
+
+  async function addTeamerName(firstName, lastName) {
+    check(await needLive().rpc("add_teamer_name", { first_name: firstName, last_name: lastName || "" }));
+  }
+
+  async function deleteTeamerName(id) {
+    check(await needLive().from("teamer").delete().eq("id", id).eq("has_account", false));
+  }
+
   async function setApproved(teamerId, ok) {
     check(await needLive().rpc("set_teamer_approved", { teamer_id: teamerId, ok }));
   }
@@ -218,5 +233,5 @@ window.API = (function () {
     check(await needLive().from("news").delete().eq("id", id));
   }
 
-  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, signIn, signUp, setApproved, changePassword, signOut, onAuthChange, load, join, leave, updateProfile };
+  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, signIn, signUp, setApproved, linkTeamer, addTeamerName, deleteTeamerName, changePassword, signOut, onAuthChange, load, join, leave, updateProfile };
 })();

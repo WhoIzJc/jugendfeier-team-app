@@ -376,3 +376,10 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
 .admin-alert svg { width: 24px; height: 24px; fill: var(--blue); flex: none; }
 .admin-alert b { display: block; font-size: 15px; }
 .admin-alert small { font-size: 12px; opacity: .85; }
+.sheet-sub { font-size: 15px; margin: 18px 0 8px; color: var(--muted); font-weight: 600; }
+.sheet-note { color: var(--muted); font-size: 13px; margin: 8px 2px 0; }
+.pending-row { flex-wrap: wrap; gap: 8px; }
+.link-pick { flex: 1 1 100%; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.link-pick select { font: inherit; font-size: 14px; padding: 8px; border-radius: 10px; border: 1.5px solid var(--line, #E5DED6); background: #fff; color: inherit; }
+.add-name { display: flex; gap: 8px; margin-top: 10px; }
+.add-name input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line, #E5DED6); }
