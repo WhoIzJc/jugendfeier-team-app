@@ -68,7 +68,7 @@ window.API = (function () {
     const [allTeamer, events, assignments, news] = await Promise.all([
       c.from("teamer").select("*").order("first_name").then(check),
       c.from("events").select("*").order("date").then(check),
-      c.from("event_assignments").select("event_id, teamer_id").then(check),
+      c.from("event_assignments").select("*").then(check),
       c.from("news").select("*").order("pinned", { ascending: false }).order("published_at", { ascending: false }).then(check),
     ]);
 
@@ -88,6 +88,7 @@ window.API = (function () {
         phone: t.phone || "",
         skills: t.skills || [],
         isAdmin: Boolean(t.is_admin),
+        over18: Boolean(t.over18),
       },
       events: events.map((e) => {
         const team = assignments.filter((a) => a.event_id === e.id);
@@ -102,6 +103,7 @@ window.API = (function () {
           description: e.description || "",
           needed: e.needed,
           team: team.map((a) => a.teamer_id),
+          lead: (team.find((a) => a.lead) || {}).teamer_id || null,
           assigned: team.some((a) => a.teamer_id === user.id),
           slots: e.needed ? `${team.length}/${e.needed}` : null,
         };
@@ -120,9 +122,12 @@ window.API = (function () {
         name: `${x.first_name} ${x.last_name}`.trim() || "Ohne Namen",
         email: x.email || "",
         firstName: x.first_name || "",
+        lastName: x.last_name || "",
         approved: x.approved !== false,
         isAdmin: Boolean(x.is_admin),
         hasAccount: x.has_account !== false,
+        over18: Boolean(x.over18),
+        active: x.active !== false,
       })),
     };
   }
@@ -130,7 +135,8 @@ window.API = (function () {
   function loadDemo() {
     const d = JSON.parse(JSON.stringify({ me: demo.me, events: demo.events, news: demo.news }));
     d.events.forEach((e) => { e.team = e.assigned ? [d.me.id] : []; });
-    d.teamers = [{ id: d.me.id, name: `${d.me.firstName} ${d.me.lastName}`, email: d.me.email, firstName: d.me.firstName, approved: true, isAdmin: false, hasAccount: true }];
+    d.teamers = [{ id: d.me.id, name: `${d.me.firstName} ${d.me.lastName}`, email: d.me.email, firstName: d.me.firstName, lastName: d.me.lastName, approved: true, isAdmin: false, hasAccount: true, over18: true, active: true }];
+    d.events.forEach((e) => { e.lead = null; });
     return d;
   }
 
@@ -197,13 +203,19 @@ window.API = (function () {
     check(await needLive().from("events").delete().eq("id", id));
   }
 
-  // Einteilung setzen: neue Teamer hinzufügen, abgewählte entfernen
-  async function setTeam(eventId, newIds, oldIds) {
-    const c = needLive();
-    const add = newIds.filter((id) => !oldIds.includes(id));
-    const remove = oldIds.filter((id) => !newIds.includes(id));
-    if (add.length) check(await c.from("event_assignments").insert(add.map((teamer_id) => ({ event_id: eventId, teamer_id }))));
-    if (remove.length) check(await c.from("event_assignments").delete().eq("event_id", eventId).in("teamer_id", remove));
+  // Einteilung eines Termins komplett setzen, inkl. Leitung (nur Admins)
+  async function setTeam(eventId, ids, leadId) {
+    check(await needLive().rpc("set_event_team", { p_event: eventId, p_ids: ids, p_lead: leadId || null }));
+  }
+
+  // Person anlegen (id leer) oder ändern (nur Admins)
+  async function saveTeamer(p) {
+    const { data, error } = await needLive().rpc("admin_save_teamer", {
+      p_id: p.id || null, p_first: p.firstName, p_last: p.lastName || "",
+      p_over18: Boolean(p.over18), p_admin: Boolean(p.isAdmin), p_active: p.active !== false,
+    });
+    if (error) throw new Error(error.message);
+    return data;
   }
 
   async function saveNews(n) {
@@ -233,5 +245,5 @@ window.API = (function () {
     check(await needLive().from("news").delete().eq("id", id));
   }
 
-  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, signIn, signUp, setApproved, linkTeamer, addTeamerName, deleteTeamerName, changePassword, signOut, onAuthChange, load, join, leave, updateProfile };
+  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, signIn, signUp, setApproved, linkTeamer, addTeamerName, deleteTeamerName, saveTeamer, changePassword, signOut, onAuthChange, load, join, leave, updateProfile };
 })();

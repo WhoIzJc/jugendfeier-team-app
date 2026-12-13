@@ -383,3 +383,26 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
 .link-pick select { font: inherit; font-size: 14px; padding: 8px; border-radius: 10px; border: 1.5px solid var(--line, #E5DED6); background: #fff; color: inherit; }
 .add-name { display: flex; gap: 8px; margin-top: 10px; }
 .add-name input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line, #E5DED6); }
+
+/* ---------- Leitung, Personen, vergangene Termine ---------- */
+.tag.red { background: #FDE3E1; color: #B3261E; }
+.tag.lead { background: var(--blue); color: #fff; }
+.team-line { color: var(--ink, #2B2420); font-size: 13px; margin-top: 2px; }
+.team-line b { color: var(--blue); }
+.event.past { opacity: .72; }
+.past-block { margin: 22px 0 8px; }
+.past-block > summary { cursor: pointer; font-weight: 700; color: var(--muted); padding: 10px 2px; list-style: none; }
+.past-block > summary::before { content: "▸ "; }
+.past-block[open] > summary::before { content: "▾ "; }
+.person-row { width: 100%; background: none; border: none; text-align: left; font: inherit; color: inherit; cursor: pointer; gap: 8px; }
+.person-row .tags { margin: 0; flex: none; }
+.person-row .chev { width: 18px; height: 18px; fill: var(--muted); flex: none; }
+.panel.gone { opacity: .6; }
+.team-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.team-row .check { flex: 1; }
+.lead-pick { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--blue); white-space: nowrap; }
+.u18 { color: var(--orange-dark); font-size: 11px; font-weight: 700; }
+.lead-none { color: var(--muted); }
+.more-events > summary { cursor: pointer; font-weight: 600; color: var(--blue); padding: 6px 0; }
+.check-list .team-row { border-bottom: 1px solid var(--line); padding-right: 12px; }
+.check-list .team-row .check { border-bottom: none; }

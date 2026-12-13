@@ -39,7 +39,12 @@
   const upcoming = () => D.events.filter((e) => daysUntil(e.date) >= 0).sort((a, b) => a.date.localeCompare(b.date));
   const mine = () => upcoming().filter((e) => e.assigned);
   const isAdmin = () => Boolean(D && D.me.isAdmin);
-  const pendingCount = () => (isAdmin() ? D.teamers.filter((t) => !t.approved).length : 0);
+  const pendingCount = () => (isAdmin() ? D.teamers.filter((t) => t.hasAccount && !t.approved && t.active).length : 0);
+  const person = (id) => D.teamers.find((t) => t.id === id);
+  const firstNameOf = (id) => { const t = person(id); return t ? t.firstName || t.name : "Unbekannt"; };
+  const isPast = (e) => daysUntil(e.date) < 0;
+  // Leitung zuerst, dann alphabetisch
+  const teamSorted = (e) => [...e.team].sort((x, y) => (y === e.lead) - (x === e.lead) || nameOf(x).localeCompare(nameOf(y), "de"));
   const TYPES = ["Intern", "Bildung & Freizeit", "Fahrt", "Festveranstaltung"];
   const nameOf = (id) => (D.teamers.find((t) => t.id === id) || {}).name || "Unbekannt";
   const initials = (m) => ((m.firstName[0] || "") + (m.lastName[0] || "")).toUpperCase() || "?";
@@ -63,18 +68,23 @@
 
   function eventCard(e) {
     const d = parse(e.date);
+    const past = isPast(e);
     const blue = e.type === "Festveranstaltung" ? " blue" : "";
-    const status = e.assigned
-      ? '<span class="tag green">Eingeteilt</span>'
-      : '<span class="tag orange">Teamer gesucht</span>';
+    const status = past
+      ? (e.assigned ? '<span class="tag green">Warst dabei</span>' : "")
+      : e.assigned ? '<span class="tag green">Eingeteilt</span>' : '<span class="tag orange">Teamer gesucht</span>';
+    const noLead = !past && !e.lead ? '<span class="tag red">Leitung fehlt</span>' : "";
+    const names = teamSorted(e).map((id) => (id === e.lead ? `<b>${esc(firstNameOf(id))}</b>` : esc(firstNameOf(id))));
+    const shown = names.length > 7 ? names.slice(0, 6).join(", ") + ` +${names.length - 6}` : names.join(", ");
     return `
-      <button class="event${blue}" data-event="${esc(e.id)}">
+      <button class="event${blue}${past ? " past" : ""}" data-event="${esc(e.id)}">
         <div class="date-chip"><span class="d">${d.getDate()}</span><span class="m">${MONTHS[d.getMonth()]}</span></div>
         <div class="event-body">
           <h3>${esc(e.title)}</h3>
           <div class="meta">${WEEKDAYS[d.getDay()]} · ${esc(e.time)}</div>
           <div class="meta">${esc(e.place)}</div>
-          <div class="tags">${status}<span class="tag">${esc(e.type)}</span>${e.slots ? `<span class="tag blue">${esc(e.slots)} Teamer</span>` : ""}</div>
+          ${names.length ? `<div class="meta team-line">👥 ${shown}</div>` : ""}
+          <div class="tags">${status}${noLead}<span class="tag">${esc(e.type)}</span>${e.slots ? `<span class="tag blue">${esc(e.slots)} Teamer</span>` : ""}</div>
         </div>
       </button>`;
   }
@@ -136,6 +146,8 @@
     let list = upcoming();
     if (filter === "Offen") list = list.filter((e) => !e.assigned);
     else if (filter !== "Alle") list = list.filter((e) => e.type === filter);
+    let past = D.events.filter(isPast).sort((x, y) => y.date.localeCompare(x.date));
+    if (filter !== "Alle" && filter !== "Offen") past = past.filter((e) => e.type === filter);
 
     const groups = {};
     list.forEach((e) => {
@@ -154,6 +166,11 @@
       ${Object.keys(groups).length
         ? Object.entries(groups).map(([m, evs]) => `<div class="month-label">${m}</div><div class="list">${evs.map(eventCard).join("")}</div>`).join("")
         : '<div class="empty">Keine Veranstaltungen für diesen Filter.</div>'}
+      ${past.length && filter !== "Offen" ? `
+        <details class="past-block">
+          <summary>Vergangene Termine (${past.length})</summary>
+          <div class="list">${past.map(eventCard).join("")}</div>
+        </details>` : ""}
       ${catalogBanner()}
     `;
   }
@@ -315,9 +332,12 @@
         ${e.place ? `<dt>Ort</dt><dd>${esc(e.place)}</dd>` : ""}
         ${e.task ? `<dt>Aufgabe</dt><dd>${esc(e.task)}</dd>` : ""}
         ${e.slots ? `<dt>Besetzung</dt><dd>${esc(e.slots)} Teamer</dd>` : ""}
+        <dt>Leitung</dt><dd>${e.lead ? esc(nameOf(e.lead)) : past ? "–" : '<span class="tag red">fehlt noch</span>'}</dd>
       </dl>
       <p style="color:var(--muted);font-size:14px;margin:0;white-space:pre-line">${esc(e.description || "Weitere Infos zu Ablauf, Treffpunkt und Packliste folgen.")}</p>
-      ${e.team && e.team.length ? `<div class="team-list"><b>Dabei (${e.team.length})</b><div class="skills">${e.team.map((id) => `<span class="tag${id === D.me.id ? " green" : ""}">${esc(nameOf(id))}</span>`).join("")}</div></div>` : ""}
+      ${e.team && e.team.length
+        ? `<div class="team-list"><b>Eingetragen (${e.team.length})</b><div class="skills">${teamSorted(e).map((id) => `<span class="tag${id === D.me.id ? " green" : ""}${id === e.lead ? " lead" : ""}">${esc(nameOf(id))}${id === e.lead ? " · Leitung" : ""}</span>`).join("")}</div></div>`
+        : '<div class="team-list"><b>Eingetragen</b><p style="margin:6px 0 0;color:var(--muted);font-size:14px">Noch niemand.</p></div>'}
       ${isAdmin() ? `<div class="admin-bar">
         <button class="btn btn-outline" data-action="edit-event" data-id="${esc(e.id)}">Bearbeiten</button>
         <button class="btn btn-outline" data-action="team-event" data-id="${esc(e.id)}">Einteilen</button>
@@ -376,13 +396,26 @@
     });
   }
 
+  function personRow(t) {
+    const tags = [
+      t.id === D.me.id ? '<span class="tag green">Du</span>' : "",
+      t.isAdmin ? '<span class="tag blue">Admin</span>' : "",
+      t.over18 ? '<span class="tag">18+</span>' : '<span class="tag orange">U18</span>',
+    ].join("");
+    return `
+      <button class="panel-row person-row" data-action="person" data-id="${esc(t.id)}">
+        <span class="pl"><span>${esc(t.name)}</span><small>${t.hasAccount ? esc(t.email) : "noch kein Konto"}</small></span>
+        <span class="tags">${tags}</span>${ICON.chev}
+      </button>`;
+  }
+
   function openTeamerAdmin() {
     const byName = (x, y) => x.name.localeCompare(y.name, "de");
-    const pending = D.teamers.filter((t) => t.hasAccount && !t.approved).sort(byName);
-    const accounts = D.teamers.filter((t) => t.hasAccount && t.approved).sort(byName);
-    const names = D.teamers.filter((t) => !t.hasAccount).sort(byName);
+    const pending = D.teamers.filter((t) => t.hasAccount && !t.approved && t.active).sort(byName);
+    const team = D.teamers.filter((t) => t.active && (t.approved || !t.hasAccount)).sort(byName);
+    const gone = D.teamers.filter((t) => !t.active).sort(byName);
+    const names = D.teamers.filter((t) => !t.hasAccount && t.active).sort(byName);
     const guess = (t) => names.find((n) => n.firstName && n.firstName.toLowerCase() === (t.firstName || "").toLowerCase());
-    const adminTag = (t) => (t.isAdmin ? ' <span class="tag blue">Admin</span>' : "");
     openSheet(`
       <h2>Teamer verwalten</h2>
       ${pending.length ? `
@@ -400,32 +433,63 @@
               <button class="btn btn-primary btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="1">Freischalten</button>
             </div>`).join("")}
         </div>
-        <p class="sheet-note">Wählst du einen Namen aus der Liste, bekommt das Konto dessen Einteilungen und ggf. Admin-Rechte.</p>` : ""}
+        <p class="sheet-note">Wählst du einen Namen aus der Liste, bekommt das Konto dessen Einteilungen, „über 18“ und ggf. Admin-Rechte.</p>` : ""}
 
-      <h3 class="sheet-sub">Mit Konto (${accounts.length})</h3>
-      <div class="panel">
-        ${accounts.map((t) => `
-          <div class="panel-row">
-            <span class="pl"><span>${esc(t.name)}${adminTag(t)}</span><small>${esc(t.email)}</small></span>
-            ${t.id === D.me.id ? '<span class="tag green">Du</span>'
-              : `<button class="btn btn-danger btn-sm" data-action="approve" data-id="${esc(t.id)}" data-ok="0">Sperren</button>`}
-          </div>`).join("")}
-      </div>
-
-      <h3 class="sheet-sub">Noch ohne Konto (${names.length})</h3>
-      <div class="panel">
-        ${names.map((t) => `
-          <div class="panel-row">
-            <span class="pl"><span>${esc(t.name)}${adminTag(t)}</span><small>Kann schon eingeteilt werden</small></span>
-            <button class="btn btn-outline btn-sm" data-action="delete-name" data-id="${esc(t.id)}">Entfernen</button>
-          </div>`).join("") || '<div class="panel-row"><span class="pl"><small>Niemand</small></span></div>'}
-      </div>
-      <form id="add-name-form" class="add-name">
-        <input name="first" placeholder="Vorname" required>
-        <input name="last" placeholder="Nachname (optional)">
-        <button class="btn btn-primary btn-sm" type="submit">+ Hinzufügen</button>
-      </form>
+      <button class="btn btn-primary btn-block" data-action="new-person" style="margin-top:14px">+ Person hinzufügen</button>
+      <h3 class="sheet-sub">Team (${team.length}) · tippen zum Bearbeiten</h3>
+      <div class="panel">${team.map(personRow).join("")}</div>
+      ${gone.length ? `
+        <h3 class="sheet-sub">Nicht mehr dabei (${gone.length})</h3>
+        <div class="panel gone">${gone.map(personRow).join("")}</div>` : ""}
       <button class="btn btn-outline btn-block" data-close style="margin-top:14px">Schließen</button>`);
+  }
+
+  // Person anlegen/bearbeiten inkl. ihrer Einsätze
+  function openPersonForm(id) {
+    const t = id ? person(id) : { active: true, hasAccount: false, over18: false, isAdmin: false };
+    if (!t) return;
+    const self = id === D.me.id;
+    const evs = upcoming();
+    const mineNow = evs.filter((e) => id && e.team.includes(id));
+    const others = evs.filter((e) => !(id && e.team.includes(id)));
+    const evRow = (e, on) => `<label class="check"><input type="checkbox" name="ev" value="${esc(e.id)}"${on ? " checked" : ""}><span>${fmtShort(e.date)} · ${esc(e.title)}${e.lead === id ? " <b>(Leitung)</b>" : ""}</span></label>`;
+    openForm(id ? t.name : "Person hinzufügen", `
+      <div class="form-row">
+        <label>Vorname<input name="firstName" value="${esc(t.firstName)}" required></label>
+        <label>Nachname<input name="lastName" value="${esc(t.lastName)}"></label>
+      </div>
+      ${id ? `<p class="sheet-note" style="margin:0">${t.hasAccount ? "Konto: " + esc(t.email) : "Hat noch kein Konto – wird beim Freischalten verknüpft."}</p>` : ""}
+      <label class="check"><input type="checkbox" name="over18"${t.over18 ? " checked" : ""}><span>Über 18 – darf Termine leiten</span></label>
+      <label class="check"><input type="checkbox" name="isAdmin"${t.isAdmin ? " checked" : ""}${self ? " disabled" : ""}><span>Admin-Rechte</span></label>
+      <label class="check"><input type="checkbox" name="active"${t.active ? " checked" : ""}${self ? " disabled" : ""}><span>Aktiv im Team</span></label>
+      <p class="sheet-note" style="margin:-6px 0 0">Nicht aktiv = arbeitet nicht mehr bei uns: kein Zugang zur App, wird aus künftigen Terminen ausgetragen.</p>
+      ${id ? `
+        <h3 class="sheet-sub" style="margin-top:6px">Eingetragen bei (${mineNow.length})</h3>
+        <div class="check-list">${mineNow.map((e) => evRow(e, true)).join("") || '<p class="sheet-note">Noch bei keinem kommenden Termin.</p>'}</div>
+        <details class="more-events"><summary>Bei weiterem Termin eintragen</summary>
+          <div class="check-list">${others.map((e) => evRow(e, false)).join("")}</div>
+        </details>
+        ${!t.hasAccount ? `<button type="button" class="btn btn-danger btn-block" data-action="delete-name" data-id="${esc(id)}">Ganz von der Liste löschen</button>` : ""}` : ""}`,
+      (f, btn) => {
+        const p = {
+          id, firstName: f.get("firstName").trim(), lastName: f.get("lastName").trim(),
+          over18: f.has("over18"),
+          isAdmin: self ? true : f.has("isAdmin"),
+          active: self ? true : f.has("active"),
+        };
+        const chosen = new Set(f.getAll("ev"));
+        run(async () => {
+          await API.saveTeamer(p);
+          if (!id || !p.active) return; // Inaktive trägt der Server selbst aus
+          for (const e of evs) {
+            const was = e.team.includes(id), now = chosen.has(e.id);
+            if (was === now && (p.over18 || e.lead !== id)) continue;
+            const ids = now ? [...new Set([...e.team, id])] : e.team.filter((x) => x !== id);
+            const lead = e.lead === id && (!now || !p.over18) ? null : e.lead;
+            await API.setTeam(e.id, ids, lead);
+          }
+        }, id ? "Gespeichert" : "Person hinzugefügt", btn).then(() => { if (D && isAdmin()) openTeamerAdmin(); });
+      });
   }
 
   function openPasswordForm() {
@@ -491,12 +555,24 @@
   function openTeamForm(id) {
     const e = D.events.find((x) => x.id === id);
     if (!e) return;
+    const list = D.teamers.filter((t) => t.active || e.team.includes(t.id))
+      .sort((x, y) => y.over18 - x.over18 || x.name.localeCompare(y.name, "de"));
     openForm(`Einteilen: ${e.title}`, `
-      <p style="margin:0;color:var(--muted);font-size:14px">${e.needed ? `${e.needed} Teamer gebraucht · ` : ""}Häkchen setzen, wer dabei ist.</p>
-      <div class="check-list">
-        ${D.teamers.map((t) => `<label class="check"><input type="checkbox" name="t" value="${esc(t.id)}"${e.team.includes(t.id) ? " checked" : ""}><span>${esc(t.name)}</span></label>`).join("")}
+      <p style="margin:0;color:var(--muted);font-size:14px">${e.needed ? `${e.needed} Teamer gebraucht · ` : ""}Häkchen = dabei. Jeder Termin braucht eine <b>Leitung</b> (über 18).</p>
+      <div class="check-list team-pick">
+        <label class="check lead-none"><input type="radio" name="lead" value=""${e.lead ? "" : " checked"}><span>Noch keine Leitung</span></label>
+        ${list.map((t) => `
+          <div class="team-row">
+            <label class="check"><input type="checkbox" name="t" value="${esc(t.id)}"${e.team.includes(t.id) ? " checked" : ""}><span>${esc(t.name)}${t.over18 ? "" : ' <small class="u18">U18</small>'}</span></label>
+            ${t.over18 ? `<label class="lead-pick"><input type="radio" name="lead" value="${esc(t.id)}"${e.lead === t.id ? " checked" : ""}>Leitung</label>` : ""}
+          </div>`).join("")}
       </div>`,
-      (f, btn) => run(() => API.setTeam(id, f.getAll("t"), e.team), "Einteilung gespeichert", btn));
+      (f, btn) => {
+        const lead = f.get("lead") || null;
+        const ids = f.getAll("t");
+        if (lead && !ids.includes(lead)) ids.push(lead); // Leitung ist automatisch dabei
+        run(() => API.setTeam(id, ids, lead), lead ? "Einteilung gespeichert" : "Gespeichert – Leitung fehlt noch", btn);
+      });
   }
 
   function openNewsForm(id) {
@@ -565,6 +641,8 @@
       if (a === "mode-login" || a === "mode-register") { loginMode = a === "mode-register" ? "register" : "login"; render(); }
       if (a === "recheck") boot();
       if (a === "manage-teamer") openTeamerAdmin();
+      if (a === "person") openPersonForm(act.dataset.id);
+      if (a === "new-person") openPersonForm(null);
       if (a === "approve") {
         const ok = act.dataset.ok === "1";
         const linkTo = ok ? document.querySelector(`[data-link-for="${act.dataset.id}"]`)?.value : "";
@@ -575,7 +653,7 @@
       if (a === "delete-name") {
         const t = D.teamers.find((x) => x.id === act.dataset.id);
         if (t && confirm(`${t.name} von der Liste entfernen? Die Einteilungen gehen verloren.`))
-          run(() => API.deleteTeamerName(t.id), "Entfernt").then(() => openTeamerAdmin());
+          run(() => API.deleteTeamerName(t.id), "Gelöscht").then(() => openTeamerAdmin());
       }
       return;
     }
@@ -597,13 +675,6 @@
           ? "Zu viele Versuche – bitte kurz warten und erneut probieren."
           : "Anmeldung fehlgeschlagen: " + err.message;
   }
-
-  document.addEventListener("submit", (ev) => {
-    if (ev.target.id !== "add-name-form") return;
-    ev.preventDefault();
-    const f = new FormData(ev.target);
-    run(() => API.addTeamerName(f.get("first").trim(), f.get("last").trim()), "Hinzugefügt").then(() => openTeamerAdmin());
-  });
 
   document.addEventListener("submit", async (ev) => {
     if (ev.target.id !== "register-form") return;
