@@ -30,24 +30,13 @@ window.API = (function () {
     return data.session ? data.session.user : null;
   }
 
-  // Code per Mail: nur bereits angelegte Teamer bekommen einen (shouldCreateUser: false)
-  async function sendLoginLink(email) {
-    const res = await needClient().auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname },
-    });
+  async function signIn(email, password) {
+    const res = await needClient().auth.signInWithPassword({ email, password });
     if (res.error) throw new Error(res.error.message);
   }
 
-  // Code aus der Mail prüfen. Noch nicht bestätigte Konten bekommen eine
-  // "Bestätigen"-Mail – deren Code hat den Typ "signup".
-  async function verifyCode(email, token) {
-    const c = needClient();
-    let res = await c.auth.verifyOtp({ email, token, type: "email" });
-    if (res.error) {
-      const second = await c.auth.verifyOtp({ email, token, type: "signup" });
-      if (!second.error) res = second;
-    }
+  async function changePassword(password) {
+    const res = await needLive().auth.updateUser({ password });
     if (res.error) throw new Error(res.error.message);
   }
 
@@ -205,5 +194,5 @@ window.API = (function () {
     check(await needLive().from("news").delete().eq("id", id));
   }
 
-  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, sendLoginLink, verifyCode, signOut, onAuthChange, load, join, leave, updateProfile };
+  return { live, saveEvent, deleteEvent, setTeam, saveNews, deleteNews, getUser, signIn, changePassword, signOut, onAuthChange, load, join, leave, updateProfile };
 })();

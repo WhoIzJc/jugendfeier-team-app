@@ -29,25 +29,17 @@ Danach http://localhost:5173 öffnen.
 3. Optional: [`supabase/seed.sql`](supabase/seed.sql) ausführen (Beispieltermine und News).
 4. Unter **Project Settings → API** die *Project URL* und den *anon/publishable key* kopieren und in [`js/config.js`](js/config.js) eintragen.
    Niemals den `service_role`/`secret`-Key in die App schreiben.
-5. Unter **Authentication → URL Configuration** die *Site URL* auf `https://whoizjc.github.io/jugendfeier-team-app/` setzen
-   (lokal `http://localhost:5173`, später die Hosting-Adresse) und sie bei *Redirect URLs* eintragen.
-6. **Authentication → Sign In / Providers**: „Allow new users to sign up“ ausschalten – so können sich nur eingeladene Teamer anmelden.
+5. **Authentication → Sign In / Providers**: „Allow new users to sign up“ ausschalten – so können sich nur Teamer anmelden, die ihr selbst anlegt.
 
-### Anmelde-Code in der E-Mail
+### Anmeldung: E-Mail + Passwort
 
-Die App meldet per **Code** an (nicht per Link), damit es auch in der App auf dem Home-Bildschirm klappt.
-Dafür muss der Code in den E-Mail-Vorlagen stehen: **Authentication → Emails → Templates**, bei **Magic Link** *und* **Confirm sign up** den Inhalt ersetzen durch:
+Es wird keine E-Mail verschickt – also kein SMTP und keine Mail-Vorlagen nötig.
 
-```html
-<h2>Dein Anmelde-Code für die JugendFEIER Team-App</h2>
-<p>Gib diesen Code in der App ein:</p>
-<p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
-<p>Der Code gilt nur kurz und nur einmal.</p>
-```
+**Neuen Teamer anlegen:** **Authentication → Users → Add user → Create new user**,
+E-Mail und Start-Passwort eintragen, **Auto Confirm User** anhaken. Das Start-Passwort der Person mitteilen;
+in der App unter *Profil → Passwort ändern* kann sie es selbst ändern. Beim ersten Login wird automatisch ein Profil in der Tabelle `teamer` angelegt.
 
-### Teamer hinzufügen
-
-**Authentication → Users → Invite user** und die E-Mail-Adresse eintragen. Beim ersten Login wird automatisch ein Profil in der Tabelle `teamer` angelegt.
+**Passwort vergessen / altes Konto ohne Passwort:** [`supabase/passwort-setzen.sql`](supabase/passwort-setzen.sql) im SQL Editor ausführen (E-Mail und Passwort vorher eintragen).
 
 ### Admins
 

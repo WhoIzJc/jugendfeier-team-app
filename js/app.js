@@ -234,55 +234,30 @@
       <div class="panel">
         ${row(ICON.bell, "Benachrichtigungen", "Push & E-Mail", 'data-placeholder="Benachrichtigungen"')}
         ${row(ICON.doc, "Dokumente", "Führungszeugnis, Juleica …", 'data-placeholder="Dokumente"')}
+        ${API.live ? row(ICON.doc, "Passwort", "Passwort ändern", 'data-action="change-password"') : ""}
         ${API.live ? row(ICON.logout, "Konto", "Abmelden", 'data-action="logout"') : ""}
       </div>
       ${demoNote()}
     `;
   }
 
-  // Login (nur im Live-Modus ohne Sitzung)
-  // Fehler aus dem Mail-Link (z. B. abgelaufen) aus der Adresse lesen und Adresse aufräumen
-  let authError = null;
-  (function readAuthError() {
-    const h = new URLSearchParams(location.hash.slice(1));
-    if (!h.get("error")) return;
-    authError = h.get("error_code") === "otp_expired"
-      ? "Dieser Anmelde-Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an – jeder Link funktioniert nur einmal."
-      : "Anmeldung fehlgeschlagen: " + (h.get("error_description") || h.get("error"));
-    history.replaceState(null, "", location.pathname + location.search);
-  })();
-
-  // E-Mail merken, falls die App beim Wechsel ins Mail-Programm neu startet
-  const PENDING = "jf-login-email";
-  const pendingEmail = () => localStorage.getItem(PENDING) || "";
-
+  // Login (nur im Live-Modus ohne Sitzung): E-Mail + Passwort
   function pageLogin() {
-    const email = pendingEmail();
     return `
       <div class="login">
         <img src="assets/logo.webp" alt="" class="login-logo">
         <h1 class="page-title">Jugend<em>FEIER</em> Team</h1>
-        ${authError ? `<div class="placeholder-note" style="border-style:solid;text-align:left">${esc(authError)}</div>` : ""}
-        ${email ? `
-        <p class="page-lead">Wir haben dir einen Anmelde-Code an <b>${esc(email)}</b> geschickt. Gib ihn hier ein.</p>
-        <form id="code-form" class="form">
-          <label>Code aus der E-Mail
-            <input name="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,8}" maxlength="8" placeholder="123456" class="code-input">
+        <p class="page-lead">Melde dich mit deiner E-Mail-Adresse und deinem Passwort an.</p>
+        <form id="login-form" class="form">
+          <label>E-Mail
+            <input type="email" name="email" required autocomplete="username" placeholder="vorname@beispiel.de">
+          </label>
+          <label>Passwort
+            <input type="password" name="password" required autocomplete="current-password">
           </label>
           <button class="btn btn-primary btn-block" type="submit">Anmelden</button>
         </form>
-        <div class="login-links">
-          <button class="link-btn" data-action="resend-code">Code erneut senden</button>
-          <button class="link-btn" data-action="other-email">Andere E-Mail</button>
-        </div>` : `
-        <p class="page-lead">Melde dich mit deiner E-Mail-Adresse an. Du bekommst einen Anmelde-Code per Mail – ganz ohne Passwort.</p>
-        <form id="login-form" class="form">
-          <label>E-Mail
-            <input type="email" name="email" required autocomplete="email" placeholder="vorname@beispiel.de">
-          </label>
-          <button class="btn btn-primary btn-block" type="submit">Code senden</button>
-        </form>`}
-        <p class="login-hint">Noch keinen Zugang? Wende dich an das Team der JugendFEIER – nur eingetragene Teamer können sich anmelden.</p>
+        <p class="login-hint">Noch keinen Zugang oder Passwort vergessen? Wende dich an das Team der JugendFEIER.</p>
       </div>`;
   }
 
@@ -369,6 +344,27 @@
         skills: f.get("skills").split(",").map((s) => s.trim()).filter(Boolean),
       };
       await run(() => API.updateProfile(p), "Profil gespeichert");
+    });
+  }
+
+  function openPasswordForm() {
+    const bd = openSheet(`
+      <h2>Passwort ändern</h2>
+      <form class="form" style="margin-top:14px">
+        <input type="email" name="username" value="${esc(D.me.email)}" autocomplete="username" hidden>
+        <label>Neues Passwort <small>(mindestens 8 Zeichen)</small><input type="password" name="pw" minlength="8" required autocomplete="new-password"></label>
+        <label>Neues Passwort wiederholen<input type="password" name="pw2" minlength="8" required autocomplete="new-password"></label>
+        <div class="sheet-actions">
+          <button class="btn btn-outline" type="button" data-close>Abbrechen</button>
+          <button class="btn btn-primary" type="submit">Speichern</button>
+        </div>
+      </form>`);
+    bd.querySelector("form").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      const f = new FormData(ev.target);
+      if (f.get("pw") !== f.get("pw2")) { toast("Die beiden Passwörter sind nicht gleich."); return; }
+      ev.submitter.disabled = true;
+      run(() => API.changePassword(f.get("pw")), "Passwort geändert", ev.submitter);
     });
   }
 
@@ -484,8 +480,7 @@
       if (a === "delete-news" && confirm("Diesen Beitrag wirklich löschen?"))
         run(() => API.deleteNews(act.dataset.id), "Beitrag gelöscht");
       if (a === "logout") API.signOut().then(() => { D = null; render(); });
-      if (a === "resend-code") sendCode(pendingEmail(), act);
-      if (a === "other-email") { localStorage.removeItem(PENDING); render(); }
+      if (a === "change-password") openPasswordForm();
       return;
     }
     const evBtn = ev.target.closest("[data-event]");
@@ -498,48 +493,27 @@
   });
 
   function loginError(err) {
-    return /signups not allowed|user not found/i.test(err.message)
-      ? "Diese E-Mail ist nicht als Teamer eingetragen."
-      : /rate limit|security purposes|you can only request/i.test(err.message)
-        ? "Zu viele Versuche – bitte eine Minute warten und erneut probieren."
-        : /expired|invalid/i.test(err.message)
-          ? "Der Code stimmt nicht oder ist abgelaufen. Prüfe ihn oder fordere einen neuen an."
+    return /invalid login credentials/i.test(err.message)
+      ? "E-Mail oder Passwort stimmt nicht."
+      : /email not confirmed/i.test(err.message)
+        ? "Dein Zugang ist noch nicht freigeschaltet. Wende dich an das Team."
+        : /rate limit|too many/i.test(err.message)
+          ? "Zu viele Versuche – bitte kurz warten und erneut probieren."
           : "Anmeldung fehlgeschlagen: " + err.message;
   }
 
-  async function sendCode(email, btn) {
-    if (btn) btn.disabled = true;
+  document.addEventListener("submit", async (ev) => {
+    if (ev.target.id !== "login-form") return;
+    ev.preventDefault();
+    const btn = ev.target.querySelector("button");
+    const f = new FormData(ev.target);
+    btn.disabled = true;
     try {
-      await API.sendLoginLink(email);
-      localStorage.setItem(PENDING, email);
-      authError = null;
-      render();
-      toast("Code verschickt – schau in dein Postfach");
-      view.querySelector(".code-input")?.focus();
+      await API.signIn(f.get("email").trim(), f.get("password"));
+      // boot() läuft über onAuthChange("SIGNED_IN")
     } catch (err) {
       toast(loginError(err));
-      if (btn) btn.disabled = false;
-    }
-  }
-
-  document.addEventListener("submit", async (ev) => {
-    if (ev.target.id === "login-form") {
-      ev.preventDefault();
-      sendCode(new FormData(ev.target).get("email").trim(), ev.target.querySelector("button"));
-    }
-    if (ev.target.id === "code-form") {
-      ev.preventDefault();
-      const btn = ev.target.querySelector("button");
-      const code = new FormData(ev.target).get("code").replace(/\D/g, "");
-      btn.disabled = true;
-      try {
-        await API.verifyCode(pendingEmail(), code);
-        localStorage.removeItem(PENDING);
-        // boot() läuft über onAuthChange("SIGNED_IN")
-      } catch (err) {
-        toast(loginError(err));
-        btn.disabled = false;
-      }
+      btn.disabled = false;
     }
   });
 
@@ -577,7 +551,7 @@
   checkForUpdate();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkForUpdate(); });
 
-  // Nach Anmeldung (Code oder Link) bzw. nach Abmelden neu laden
+  // Nach Anmeldung bzw. nach Abmelden neu laden
   API.onAuthChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") boot(); });
   boot();
 })();
