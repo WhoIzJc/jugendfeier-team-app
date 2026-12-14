@@ -46,6 +46,8 @@ Und einmal [`supabase/update-2-registrierung.sql`](supabase/update-2-registrieru
 [`supabase/update-5-nur-admins-teilen-ein.sql`](supabase/update-5-nur-admins-teilen-ein.sql) und
 [`supabase/update-6-bilder.sql`](supabase/update-6-bilder.sql) im SQL Editor ausführen.
 
+Betreuung ausblenden (z. B. Romreise) und Mindestzahl Teamer: [`supabase/update-7-betreuung.sql`](supabase/update-7-betreuung.sql) ausführen.
+
 **Teamer ohne Konto:** Admins können unter *Profil → Verwaltung* Namen anlegen und diese schon einteilen.
 Erstellt die Person später ein Konto, wählt der Admin beim Freischalten ihren Namen aus –
 Einteilungen und Admin-Rechte gehen dann auf das Konto über.

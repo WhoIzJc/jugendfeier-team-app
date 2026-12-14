@@ -551,3 +551,5 @@ body.lino-open .lino-layer { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .lino-buddy img, .login-lino img, .lt-lino.pop, .lt-q, .lt-bubble.in { animation: none !important; }
 }
+
+.hint-muted { color: var(--muted); font-size: 14px; margin: 10px 0 0; }

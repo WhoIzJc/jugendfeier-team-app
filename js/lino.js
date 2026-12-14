@@ -183,7 +183,7 @@
       { id: "next", icon: "📅", text: "Was ist mein nächster Einsatz?", answer: () => {
         if (!next) return { pose: "denkt", text: "Hmm … du bist gerade bei <b>keinem kommenden Termin</b> eingeteilt. Die Admins teilen ein – schau gern bei den Terminen vorbei!", actions: [{ label: "Zu den Terminen", go: "#/veranstaltungen" }] };
         const n = c.daysUntil(next.date);
-        const lead = next.lead ? ` Leitung hat <b>${c.esc(c.nameOf(next.lead))}</b>.` : " Eine Leitung steht noch nicht fest.";
+        const lead = next.teamHidden ? "" : next.lead ? ` Leitung hat <b>${c.esc(c.nameOf(next.lead))}</b>.` : " Eine Leitung steht noch nicht fest.";
         return { pose: n <= 3 ? "jubel" : "zeigt",
           text: `Dein nächster Einsatz ist <b>${c.esc(next.title)}</b> – ${when(n)}, am ${c.fmtLong(next.date)}${next.time ? `, ${c.esc(next.time)}` : ""}.${next.place ? ` Treffpunkt: ${c.esc(next.place)}.` : ""}${lead}`,
           actions: [{ label: "Details ansehen", run: () => c.openEvent(next.id) }] };
@@ -193,6 +193,7 @@
         : { pose: "denkt", text: "Aktuell bist du noch nirgends eingeteilt. Sobald dich ein Admin einträgt, siehst du es auf deiner Startseite." } },
       { id: "team", icon: "👥", text: "Mit wem bin ich beim nächsten Mal unterwegs?", answer: () => {
         if (!next) return { pose: "denkt", text: "Dafür müsstest du erst bei einem Termin eingeteilt sein. 😉" };
+        if (next.teamHidden) return { pose: "denkt", text: "Wer bei <b>" + c.esc(next.title) + "</b> dabei ist, wird noch nicht verraten. 🤫" };
         const others = next.team.filter((id) => id !== D.me.id).map((id) => c.esc(c.firstNameOf(id)));
         return others.length
           ? { pose: "herz", text: `Bei <b>${c.esc(next.title)}</b> bist du mit ${others.length > 1 ? others.slice(0, -1).join(", ") + " und " + others.slice(-1) : others[0]} unterwegs. Wird bestimmt super!`, actions: [{ label: "Termin öffnen", run: () => c.openEvent(next.id) }] }
@@ -224,12 +225,14 @@
         text: "Unter <b>Profil</b> kannst du über „Profil bearbeiten“ Name, Telefon und Qualifikationen ändern. Weiter unten bei <b>Einstellungen</b> findest du „Passwort ändern“.", actions: [{ label: "Zum Profil", go: "#/profil" }] }) },
       { id: "admin", icon: "🛠️", text: "Was gibt's für mich als Admin zu tun?", cond: () => c.isAdmin(), answer: () => {
         const pend = c.pendingCount();
-        const noLead = up.filter((e) => !e.lead);
+        const noLead = up.filter((e) => !e.lead && !e.teamHidden);
+        const short = up.filter((e) => c.missing(e) > 0);
         const soonNoLead = noLead.filter((e) => c.daysUntil(e.date) <= 21);
-        if (!pend && !noLead.length) return { pose: "daumen", text: "Alles erledigt! Keine wartenden Konten, jeder Termin hat eine Leitung. Stark! 💪" };
+        if (!pend && !noLead.length && !short.length) return { pose: "daumen", text: "Alles erledigt! Keine wartenden Konten, jeder Termin hat eine Leitung und genug Teamer. Stark! 💪" };
         const parts = [];
         if (pend) parts.push(`<b>${pend}</b> neue${pend === 1 ? "s Konto wartet" : " Konten warten"} auf Freischaltung.`);
         if (noLead.length) parts.push(`<b>${noLead.length}</b> kommende Termine haben noch keine Leitung${soonNoLead.length ? `, davon bald:<ul>${soonNoLead.slice(0, 4).map((e) => evLine(c, e)).join("")}</ul>` : "."}`);
+        if (short.length) parts.push(`<b>${short.length}</b> Termin${short.length === 1 ? " hat" : "e haben"} noch zu wenig Teamer (Übernachtungen brauchen mind. 3):<ul>${short.slice(0, 4).map((e) => evLine(c, e)).join("")}</ul>`);
         const acts = [];
         if (pend) acts.push({ label: "Konten freischalten", run: () => c.openTeamerAdmin() });
         if (soonNoLead[0]) acts.push({ label: "Ersten Termin öffnen", run: () => c.openEvent(soonNoLead[0].id) });

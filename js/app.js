@@ -43,6 +43,8 @@
   const person = (id) => D.teamers.find((t) => t.id === id);
   const firstNameOf = (id) => { const t = person(id); return t ? t.firstName || t.name : "Unbekannt"; };
   const isPast = (e) => daysUntil(e.date) < 0;
+  // wie viele Teamer bis zur Mindestzahl noch fehlen (needed = Mindestzahl)
+  const missing = (e) => (e.needed && !e.teamHidden ? Math.max(0, e.needed - (e.team || []).length) : 0);
   // Leitung zuerst, dann alphabetisch
   const teamSorted = (e) => [...e.team].sort((x, y) => (y === e.lead) - (x === e.lead) || nameOf(x).localeCompare(nameOf(y), "de"));
   const TYPES = ["Intern", "Bildung & Freizeit", "Fahrt", "Festveranstaltung"];
@@ -88,8 +90,13 @@
     const status = past
       ? (e.assigned ? '<span class="tag green">Warst dabei</span>' : "")
       : e.assigned ? '<span class="tag green">Eingeteilt</span>' : "";
-    const noLead = !past && !e.lead ? '<span class="tag red">Leitung fehlt</span>' : "";
-    const names = teamSorted(e).map((id) => (id === e.lead ? `<b>${esc(firstNameOf(id))}</b>` : esc(firstNameOf(id))));
+    const hide = e.teamHidden;
+    const noLead = !past && !e.lead && !hide ? '<span class="tag red">Leitung fehlt</span>' : "";
+    const short = !past ? missing(e) : 0;
+    const need = hide ? (isAdmin() ? '<span class="tag">🔒 Betreuung verborgen</span>' : "")
+      : short ? `<span class="tag red">Noch ${short} Teamer fehl${short === 1 ? "t" : "en"}</span>`
+      : e.slots ? `<span class="tag blue">${esc(e.slots)} Teamer</span>` : "";
+    const names = hide ? [] : teamSorted(e).map((id) => (id === e.lead ? `<b>${esc(firstNameOf(id))}</b>` : esc(firstNameOf(id))));
     const shown = names.length > 7 ? names.slice(0, 6).join(", ") + ` +${names.length - 6}` : names.join(", ");
     return `
       <div class="event-wrap">
@@ -102,7 +109,7 @@
           <div class="meta">${WEEKDAYS[d.getDay()]} · ${esc(e.time)}</div>
           <div class="meta">${esc(e.place)}</div>
           ${names.length ? `<div class="meta team-line">👥 ${shown}</div>` : ""}
-          <div class="tags">${status}${noLead}<span class="tag">${esc(e.type)}</span>${e.slots ? `<span class="tag blue">${esc(e.slots)} Teamer</span>` : ""}</div>
+          <div class="tags">${hide ? "" : status}${noLead}<span class="tag">${esc(e.type)}</span>${need}</div>
         </div>
       </button>
       </div>`;
@@ -342,9 +349,11 @@
     const e = D.events.find((x) => x.id === id);
     if (!e) return;
     const past = daysUntil(e.date) < 0;
+    const hide = e.teamHidden;
+    const short = past ? 0 : missing(e);
     openSheet(`
       <img class="sheet-img" src="${esc(imgSrc(e))}" alt="">
-      <div class="tags" style="margin:0 0 8px">${e.assigned ? '<span class="tag green">Du bist eingeteilt</span>' : ""}<span class="tag">${esc(e.type)}</span></div>
+      <div class="tags" style="margin:0 0 8px">${e.assigned && !hide ? '<span class="tag green">Du bist eingeteilt</span>' : ""}<span class="tag">${esc(e.type)}</span></div>
       <h2>${esc(e.title)}</h2>
       ${isAdmin() ? `<div class="admin-bar admin-top">
         <button class="btn btn-outline" data-action="edit-event" data-id="${esc(e.id)}">Bearbeiten</button>
@@ -356,11 +365,12 @@
         ${e.time ? `<dt>Zeit</dt><dd>${esc(e.time)}</dd>` : ""}
         ${e.place ? `<dt>Ort</dt><dd>${esc(e.place)}</dd>` : ""}
         ${e.task ? `<dt>Aufgabe</dt><dd>${esc(e.task)}</dd>` : ""}
-        ${e.slots ? `<dt>Besetzung</dt><dd>${esc(e.slots)} Teamer</dd>` : ""}
-        <dt>Leitung</dt><dd>${e.lead ? esc(nameOf(e.lead)) : past ? "–" : '<span class="tag red">fehlt noch</span>'}</dd>
+        ${hide ? "" : e.needed ? `<dt>Besetzung</dt><dd>${e.team.length} von mind. ${e.needed} Teamern${short ? ` · <span class="tag red">noch ${short} fehl${short === 1 ? "t" : "en"}</span>` : ""}</dd>` : e.slots ? `<dt>Besetzung</dt><dd>${esc(e.slots)} Teamer</dd>` : ""}
+        ${hide ? "" : `<dt>Leitung</dt><dd>${e.lead ? esc(nameOf(e.lead)) : past ? "–" : '<span class="tag red">fehlt noch</span>'}</dd>`}
       </dl>
       <p style="color:var(--muted);font-size:14px;margin:0;white-space:pre-line">${esc(e.description || "Weitere Infos zu Ablauf, Treffpunkt und Packliste folgen.")}</p>
-      ${e.team && e.team.length
+      ${hide ? (isAdmin() ? '<p class="hint-muted">🔒 Wer hier betreut, ist für alle ausgeblendet. Über „Einteilen“ kannst du trotzdem Leute eintragen.</p>' : "")
+        : e.team && e.team.length
         ? `<div class="team-list"><b>Eingetragen (${e.team.length})</b><div class="skills">${teamSorted(e).map((id) => `<span class="tag${id === D.me.id ? " green" : ""}${id === e.lead ? " lead" : ""}">${esc(nameOf(id))}${id === e.lead ? " · Leitung" : ""}</span>`).join("")}</div></div>`
         : '<div class="team-list"><b>Eingetragen</b><p style="margin:6px 0 0;color:var(--muted);font-size:14px">Noch niemand.</p></div>'}
       <button class="btn btn-outline btn-block" data-close style="margin-top:14px">Schließen</button>`);
@@ -557,7 +567,7 @@
       <label>Ort<input name="place" value="${esc(e.place)}"></label>
       <div class="form-row">
         <label>Aufgabe<input name="task" value="${esc(e.task)}" placeholder="z. B. Betreuung"></label>
-        <label>Teamer gebraucht<input name="needed" type="number" min="0" value="${esc(e.needed)}"></label>
+        <label>Mind. Teamer<input name="needed" type="number" min="0" value="${esc(e.needed)}" placeholder="Übernachtung: 3"></label>
       </div>
       <label>Beschreibung<textarea name="description" rows="4" placeholder="Ablauf, Treffpunkt, Packliste …">${esc(e.description)}</textarea></label>
       <label>Bild
@@ -566,9 +576,11 @@
           ${e.image && !IMAGES.some(([f]) => f === e.image) ? `<option value="${esc(e.image)}" selected>Eigenes Bild</option>` : ""}
         </select>
       </label>
-      <img class="form-img" src="${esc(imgSrc(e))}" alt="">`,
+      <img class="form-img" src="${esc(imgSrc(e))}" alt="">
+      <label class="check"><input type="checkbox" name="teamHidden"${e.teamHidden ? " checked" : ""}><span>Betreuung für alle ausblenden (z. B. Romreise)</span></label>`,
       (f, btn) => {
         const data = Object.fromEntries(f);
+        data.teamHidden = f.has("teamHidden");
         run(() => API.saveEvent({ ...data, id }), id ? "Termin gespeichert" : "Termin angelegt", btn);
       });
   }
@@ -579,7 +591,7 @@
     const list = D.teamers.filter((t) => t.active || e.team.includes(t.id))
       .sort((x, y) => y.over18 - x.over18 || x.name.localeCompare(y.name, "de"));
     openForm(`Einteilen: ${e.title}`, `
-      <p style="margin:0;color:var(--muted);font-size:14px">${e.needed ? `${e.needed} Teamer gebraucht · ` : ""}Häkchen = dabei. Jeder Termin braucht eine <b>Leitung</b> (über 18).</p>
+      <p style="margin:0;color:var(--muted);font-size:14px">${e.needed ? `<b>Mindestens ${e.needed} Teamer.</b> ` : ""}Häkchen = dabei. Jeder Termin braucht eine <b>Leitung</b> (über 18).</p>
       <div class="check-list team-pick">
         <label class="check lead-none"><input type="radio" name="lead" value=""${e.lead ? "" : " checked"}><span>Noch keine Leitung</span></label>
         ${list.map((t) => `
@@ -592,7 +604,9 @@
         const lead = f.get("lead") || null;
         const ids = f.getAll("t");
         if (lead && !ids.includes(lead)) ids.push(lead); // Leitung ist automatisch dabei
-        run(() => API.setTeam(id, ids, lead), lead ? "Einteilung gespeichert" : "Gespeichert – Leitung fehlt noch", btn);
+        const short = e.needed ? e.needed - ids.length : 0;
+        const msg = !lead ? "Gespeichert – Leitung fehlt noch" : short > 0 && !e.teamHidden ? `Gespeichert – noch ${short} Teamer fehl${short === 1 ? "t" : "en"}` : "Einteilung gespeichert";
+        run(() => API.setTeam(id, ids, lead), msg, btn);
       });
   }
 
@@ -650,7 +664,7 @@
   // Schnittstelle für Lino
   window.AppCtx = {
     get D() { return D; },
-    CATALOG, esc, upcoming, fmtLong, fmtShort, daysUntil, nameOf, firstNameOf, isAdmin, pendingCount,
+    CATALOG, esc, upcoming, missing, fmtLong, fmtShort, daysUntil, nameOf, firstNameOf, isAdmin, pendingCount,
     openEvent: (id) => openEvent(id),
     openTeamerAdmin: () => openTeamerAdmin(),
     last: null,
