@@ -438,25 +438,19 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
   transition: transform .2s;
 }
 .lino-buddy img { display: block; height: 100%; width: auto; pointer-events: none; }
-.lino-buddy:active { transform: scale(.92); }
+/* Lino bleibt an seinem Platz still – nur beim Antippen ein kleiner Hüpfer */
+.lino-buddy:active { transform: translateY(-3px); }
 
 /* sitzt auf der Tab-Leiste, Beine baumeln drüber */
 .lino-buddy.spot-sit { height: 84px; right: calc(25% - 30px); bottom: calc(var(--tab-h) - 18px); }
-.lino-buddy.spot-sit img { animation: lino-bob 3.2s ease-in-out infinite; }
 /* guckt über die Tab-Leiste */
 .lino-buddy.spot-peek { height: 54px; right: calc(25% - 44px); bottom: calc(var(--tab-h) - 6px); }
-.lino-buddy.spot-peek img { animation: lino-peek 6s ease-in-out infinite; transform-origin: bottom; }
 /* lugt vom rechten Rand */
 .lino-buddy.spot-side { height: 92px; right: -6px; bottom: calc(var(--tab-h) + 70px); }
-.lino-buddy.spot-side img { animation: lino-side 5s ease-in-out infinite; }
 /* hängt unter der Kopfleiste */
 .lino-buddy.spot-hang { height: 100px; right: 26px; top: calc(var(--top-h) - 12px); }
-.lino-buddy.spot-hang img { animation: lino-swing 3.6s ease-in-out infinite; transform-origin: 50% 4%; }
 
 @keyframes lino-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes lino-peek { 0%, 55%, 100% { transform: translateY(0); } 65%, 80% { transform: translateY(8px); } }
-@keyframes lino-side { 0%, 60%, 100% { transform: translateX(0); } 70%, 88% { transform: translateX(14px); } }
-@keyframes lino-swing { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 
 /* kleiner Hinweis neben Lino */
 .lino-hint {
