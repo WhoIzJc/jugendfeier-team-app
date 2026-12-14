@@ -286,7 +286,7 @@
     const reg = loginMode === "register";
     return `
       <div class="login">
-        <img src="assets/logo.webp" alt="" class="login-logo">
+        <div class="login-lino"><img src="assets/lino/lino-hallo.png" alt="Lino"><span class="lino-say">${reg ? "Schön, dass du dabei bist!" : "Hey! Schön, dich zu sehen."}</span></div>
         <h1 class="page-title">Jugend<em>FEIER</em> Team</h1>
         <div class="seg">
           <button class="seg-btn${reg ? "" : " active"}" data-action="mode-login">Anmelden</button>
@@ -318,7 +318,7 @@
   function pagePending() {
     return `
       <div class="login">
-        <img src="assets/logo.webp" alt="" class="login-logo">
+        <div class="login-lino"><img src="assets/lino/lino-liegt-schlaeft.png" alt="Lino"><span class="lino-say">Ich warte mit dir …</span></div>
         <h1 class="page-title">Fast geschafft, ${esc(D.me.firstName || "")}!</h1>
         <p class="page-lead">Dein Konto (${esc(D.me.email)}) ist erstellt und wartet auf die Freischaltung durch das JugendFEIER-Team. Danach siehst du hier alle Termine und Neuigkeiten.</p>
         <button class="btn btn-primary btn-block" data-action="recheck">Neu prüfen</button>
@@ -629,6 +629,7 @@
     if (!D || D.pending) {
       document.body.classList.add("logged-out");
       view.innerHTML = D ? pagePending() : pageLogin();
+      announce("login", false);
       return;
     }
     document.body.classList.remove("logged-out");
@@ -637,7 +638,23 @@
     view.innerHTML = page();
     view.style.animation = "none"; void view.offsetWidth; view.style.animation = "";
     document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === (routes[key] ? key : "start")));
+    announce(routes[key] ? key : "start", true);
   }
+
+  // Lino (js/lino.js) erfährt so, welcher Tab gerade offen ist
+  function announce(key, loggedIn) {
+    window.AppCtx.last = { key, loggedIn };
+    document.dispatchEvent(new CustomEvent("app:render", { detail: { key, loggedIn } }));
+  }
+
+  // Schnittstelle für Lino
+  window.AppCtx = {
+    get D() { return D; },
+    CATALOG, esc, upcoming, fmtLong, fmtShort, daysUntil, nameOf, firstNameOf, isAdmin, pendingCount,
+    openEvent: (id) => openEvent(id),
+    openTeamerAdmin: () => openTeamerAdmin(),
+    last: null,
+  };
 
   document.addEventListener("click", (ev) => {
     const ph = ev.target.closest("[data-placeholder]");
