@@ -10,16 +10,17 @@
   const ctx = () => window.AppCtx;
 
   // Wo und wie Lino in den einzelnen Tabs sitzt
+  // line: an welcher Kante er sitzt ("tab" = Oberkante Tab-Leiste, "top" = Unterkante Kopfleiste)
+  // at:   welche Höhe im Bild genau auf dieser Kante liegt (0 = oben, 1 = unten), gemessen an den Bildern
   const SPOTS = {
-    start:           { pose: "kante",  cls: "spot-sit" },   // sitzt auf der Tab-Leiste, Beine baumeln drüber
-    veranstaltungen: { pose: "bauch",  cls: "spot-lie" },   // liegt auf dem Bauch auf der Tab-Leiste
-    neuigkeiten:     { pose: "lugt",   cls: "spot-side" },  // lugt groß vom rechten Bildschirmrand
-    profil:          { pose: "haengt", cls: "spot-hang" },  // hängt an der Kopfleiste
+    start:           { pose: "kante",   cls: "spot-sit",  h: 88,  line: "tab", at: 0.745 }, // Po auf der Kante, Beine baumeln
+    veranstaltungen: { pose: "bauch",   cls: "spot-lie",  h: 72,  line: "tab", at: 0.955 }, // liegt auf dem Bauch
+    profil:          { pose: "haengen", cls: "spot-hang", h: 100, line: "top", at: 0.09 },  // Fäuste an der Kopfleiste
+    // News: vorerst ohne Lino
   };
   const HINTS = {
     start: "Frag mich was!",
     veranstaltungen: "Psst … Fragen?",
-    neuigkeiten: "Psst – was Neues!",
     profil: "Brauchst du Hilfe?",
   };
 
@@ -37,19 +38,25 @@
   const hint = buddy.querySelector(".lino-hint");
   let route = "start";
 
+  // Lino exakt auf die Kante setzen – gemessen an der echten Lage der Leisten
   function measure() {
-    const top = document.querySelector(".topbar");
-    const tab = document.querySelector(".tabbar");
-    if (top) layer.style.setProperty("--top-h", top.offsetHeight + "px");
-    if (tab) layer.style.setProperty("--tab-h", tab.offsetHeight + "px");
+    const s = SPOTS[route];
+    if (!s || layer.hidden) return;
+    const el = document.querySelector(s.line === "tab" ? ".tabbar" : ".topbar");
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const y = s.line === "tab" ? r.top : r.bottom;
+    buddy.style.height = s.h + "px";
+    buddy.style.top = Math.round(y - s.h * s.at) + "px";
   }
 
   function place(key, loggedIn) {
-    route = SPOTS[key] ? key : "start";
-    layer.hidden = !loggedIn;
-    if (!loggedIn) return;
-    measure();
+    route = ["start", "veranstaltungen", "neuigkeiten", "profil"].includes(key) ? key : "start";
+    layer.hidden = !loggedIn || !SPOTS[route];
+    if (layer.hidden) return;
     const s = SPOTS[route];
+    measure();
+    requestAnimationFrame(measure);
     buddy.className = "lino-buddy " + s.cls;
     buddyImg.src = IMG(s.pose);
     // kleiner Hinweis, einmal pro Tab und Sitzung
@@ -65,6 +72,8 @@
 
   document.addEventListener("app:render", (e) => place(e.detail.key, e.detail.loggedIn));
   window.addEventListener("resize", measure);
+  window.addEventListener("orientationchange", () => setTimeout(measure, 300));
+  if (document.fonts) document.fonts.ready.then(measure);
   buddy.addEventListener("click", () => open());
 
   // ---------- Gespräch ----------
