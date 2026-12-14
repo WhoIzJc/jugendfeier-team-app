@@ -11,15 +11,15 @@
 
   // Wo und wie Lino in den einzelnen Tabs sitzt
   const SPOTS = {
-    start:           { pose: "sitzt-funkelt", cls: "spot-sit" },   // sitzt auf der Tab-Leiste, Beine baumeln drüber
-    veranstaltungen: { pose: "liegt",         cls: "spot-lie" },   // liegt gemütlich auf der Tab-Leiste
-    neuigkeiten:     { pose: "liest",         cls: "spot-read" },  // sitzt auf der Tab-Leiste und liest Zeitung
-    profil:          { pose: "chillt",        cls: "spot-chill" }, // lehnt sich entspannt auf der Tab-Leiste zurück
+    start:           { pose: "kante",  cls: "spot-sit" },   // sitzt auf der Tab-Leiste, Beine baumeln drüber
+    veranstaltungen: { pose: "bauch",  cls: "spot-lie" },   // liegt auf dem Bauch auf der Tab-Leiste
+    neuigkeiten:     { pose: "lugt",   cls: "spot-side" },  // lugt groß vom rechten Bildschirmrand
+    profil:          { pose: "haengt", cls: "spot-hang" },  // hängt an der Kopfleiste
   };
   const HINTS = {
     start: "Frag mich was!",
     veranstaltungen: "Psst … Fragen?",
-    neuigkeiten: "Ich lese gerade die News!",
+    neuigkeiten: "Psst – was Neues!",
     profil: "Brauchst du Hilfe?",
   };
 

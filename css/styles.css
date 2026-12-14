@@ -442,12 +442,12 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
 .lino-buddy:active { transform: translateY(-3px); }
 
 /* Plätze: Lino bleibt still, damit er wirklich auf der Kante sitzt/liegt */
-.lino-buddy.spot-sit  { height: 84px;  right: calc(25% - 30px); bottom: calc(var(--tab-h) - 26px); }
-.lino-buddy.spot-lie  { height: 50px;  right: 14px;             bottom: calc(var(--tab-h) - 4px); }
-.lino-buddy.spot-read { height: 86px;  left: 14px;              bottom: calc(var(--tab-h) - 8px); }
-.lino-buddy.spot-chill { height: 66px; left: 12px;              bottom: calc(var(--tab-h) - 6px); }
-.spot-read .lino-hint { right: auto; left: calc(100% - 6px); border-radius: 14px 14px 14px 4px; }
-.spot-chill .lino-hint { right: auto; left: calc(100% - 6px); border-radius: 14px 14px 14px 4px; }
+.lino-buddy.spot-sit  { height: 86px;  right: calc(25% - 30px); bottom: calc(var(--tab-h) - 40px); }
+.lino-buddy.spot-lie  { height: 72px;  right: 14px;             bottom: calc(var(--tab-h) - 4px); }
+.lino-buddy.spot-side { height: 130px; right: -2px;             bottom: calc(var(--tab-h) + 90px); }
+.lino-buddy.spot-hang { height: 100px; right: 22px;             top: calc(var(--top-h) - 8px); }
+.spot-hang .lino-hint { top: auto; bottom: 6px; }
+.lino-buddy.spot-hang { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 4px 6px rgba(120,60,10,.25)); }
 @keyframes lino-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
 /* kleiner Hinweis neben Lino */
