@@ -10,17 +10,14 @@
   const ctx = () => window.AppCtx;
 
   // Wo und wie Lino in den einzelnen Tabs sitzt
-  // line: an welcher Kante er sitzt ("tab" = Oberkante Tab-Leiste, "top" = Unterkante Kopfleiste)
-  // at:   welche Höhe im Bild genau auf dieser Kante liegt (0 = oben, 1 = unten), gemessen an den Bildern
-  const SPOTS = {
-    start:           { pose: "kante",   cls: "spot-sit",  h: 88,  line: "tab", at: 0.745 }, // Po auf der Kante, Beine baumeln
-    veranstaltungen: { pose: "bauch",   cls: "spot-lie",  h: 72,  line: "tab", at: 0.955 }, // liegt auf dem Bauch
-    profil:          { pose: "haengen", cls: "spot-hang", h: 100, line: "top", at: 0.09 },  // Fäuste an der Kopfleiste
-    // News: vorerst ohne Lino
-  };
+  // Lino sitzt in jedem Tab auf der Oberkante der Tab-Leiste, die Beine baumeln darüber.
+  // at = welche Höhe im Bild genau auf der Kante liegt (0 = oben, 1 = unten)
+  const SIT = { pose: "kante", cls: "spot-sit", h: 88, line: "tab", at: 0.655 };
+  const SPOTS = { start: SIT, veranstaltungen: SIT, neuigkeiten: SIT, profil: SIT };
   const HINTS = {
     start: "Frag mich was!",
     veranstaltungen: "Psst … Fragen?",
+    neuigkeiten: "Was Neues?",
     profil: "Brauchst du Hilfe?",
   };
 

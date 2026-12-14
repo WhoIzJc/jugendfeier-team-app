@@ -444,10 +444,6 @@ body.logged-out .tabbar, body.logged-out .topbar .icon-btn { display: none; }
 /* Plätze: Lino bleibt still, damit er wirklich auf der Kante sitzt/liegt */
 /* Höhe und senkrechte Lage setzt js/lino.js passend zur Kante */
 .lino-buddy.spot-sit  { right: calc(25% - 30px); }
-.lino-buddy.spot-lie  { right: 14px; }
-.lino-buddy.spot-hang { right: 22px; }
-.spot-hang .lino-hint { top: auto; bottom: 6px; }
-.lino-buddy.spot-hang { filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 4px 6px rgba(120,60,10,.25)); }
 @keyframes lino-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 
 /* kleiner Hinweis neben Lino */
