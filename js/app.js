@@ -50,19 +50,41 @@
   const TYPES = ["Intern", "Bildung & Freizeit", "Fahrt", "Festveranstaltung"];
   // Bilder für Termine (assets/events/) – Fotos und gestaltete Bilder
   const IMAGES = [
-    ["fete.webp", "Fete / Party"], ["letzte-fete.png", "Letzte Fete"], ["tropical-islands.webp", "Tropical Islands"],
-    ["italien.webp", "Italien / Rom"], ["buchenwald-fahrt.png", "Fahrt nach Buchenwald"], ["buchenwald-vorbereitung.png", "Vorbereitung Buchenwald"],
-    ["anime.png", "Anime"], ["fifa.png", "FIFA"], ["mariokart.png", "Mario Kart"], ["gesellschaftsspiele.png", "Gesellschaftsspiele"],
-    ["avengers.png", "Avengers"], ["cosplay.png", "Cosplay"], ["buchmesse.png", "Buchmesse"], ["tanzkurs.png", "Tanzkurs"],
-    ["kpop.webp", "K-Pop"], ["beauty-night.png", "Beauty-Night"], ["sk8ertour.webp", "Sk8ertour"], ["alt-zu-neu.png", "Aus Alt mach Neu"],
-    ["offener-treff.svg", "Offener Treff"], ["fotoreporter.svg", "Fotoreporter"], ["ddr-museum.svg", "Berlin"], ["nachwuchsautoren.svg", "Schreiben"],
-    ["disney-filme.svg", "Filmnacht (Schloss)"], ["disneyland.svg", "Freizeitpark Paris"], ["panem.svg", "Filmnacht (Bogen)"],
-    ["harry-potter.svg", "Filmnacht (Zauberei)"], ["escape.svg", "Escape Room"], ["schauspiel.svg", "Schauspiel"], ["praesentation.svg", "Präsentieren"],
-    ["glueck.svg", "Glück"], ["social-media.svg", "Social Media"], ["ki-kurs.svg", "KI"], ["liebe.svg", "Aufklärung"], ["parkour.svg", "Parkour"],
-    ["striezelmarkt.svg", "Weihnachtsmarkt"], ["heidepark.svg", "Heide Park"], ["halloween.svg", "Halloween"], ["intern.svg", "Team / Intern"],
+    ["fete.webp", "Fete / Party"], ["letzte-fete.png", "Letzte Fete"], ["feier.webp", "Festveranstaltung"], ["team.webp", "Team / Intern"],
+    ["tropical-islands.webp", "Tropical Islands"], ["italien.webp", "Italien / Rom"], ["disneyland.webp", "Disneyland Paris"],
+    ["berlin-ddr.webp", "Berlin – DDR-Museum"], ["berlin-dungeon.webp", "Berlin – Dungeon & Tussauds"],
+    ["buchenwald.webp", "Fahrt nach Buchenwald"], ["buchenwald-vorbereitung.png", "Vorbereitung Buchenwald"],
+    ["anime.png", "Anime"], ["fifa.webp", "FIFA"], ["mariokart.webp", "Mario Kart"], ["gesellschaftsspiele.webp", "Gesellschaftsspiele"],
+    ["avengers.png", "Avengers"], ["cosplay.webp", "Cosplay"], ["buchmesse.webp", "Buchmesse"], ["tanzkurs.webp", "Tanzkurs"],
+    ["kpop.webp", "K-Pop"], ["beauty-night.webp", "Beauty-Night"], ["sk8ertour.webp", "Sk8ertour"], ["alt-zu-neu.png", "Aus Alt mach Neu"],
+    ["offener-treff.webp", "Offener Treff"], ["laptops.webp", "Laptop-Kurs (KI, Präsentieren)"], ["parkour.webp", "Parkour / Sport"],
+    ["schauspiel.webp", "Schauspiel"], ["harry-potter.webp", "Filmnacht (Zauberei)"],
+    ["fotoreporter.svg", "Fotoreporter"], ["nachwuchsautoren.svg", "Schreiben"], ["disney-filme.svg", "Filmnacht (Schloss)"],
+    ["panem.svg", "Filmnacht (Bogen)"], ["escape.svg", "Escape Room"], ["glueck.svg", "Glück"], ["social-media.svg", "Social Media"],
+    ["liebe.svg", "Aufklärung"], ["striezelmarkt.svg", "Weihnachtsmarkt"], ["heidepark.svg", "Heide Park"], ["halloween.svg", "Halloween"],
     ["standard.svg", "JugendFEIER allgemein"],
   ];
-  const imgSrc = (e) => e.image ? (/^https?:/.test(e.image) || e.image.includes("/") ? e.image : "assets/events/" + e.image) : "assets/events/standard.svg";
+  // Alte Bildnamen (noch in der Datenbank) → neue Fotos
+  const IMG_ALIAS = {
+    "intern.svg": "team.webp", "offener-treff.svg": "offener-treff.webp", "ddr-museum.svg": "berlin-ddr.webp", "disneyland.svg": "disneyland.webp",
+    "praesentation.svg": "laptops.webp", "ki-kurs.svg": "laptops.webp", "parkour.svg": "parkour.webp", "schauspiel.svg": "schauspiel.webp",
+    "harry-potter.svg": "harry-potter.webp", "tanzkurs.png": "tanzkurs.webp", "beauty-night.png": "beauty-night.webp",
+    "buchenwald-fahrt.png": "buchenwald.webp", "mariokart.png": "mariokart.webp", "fifa.png": "fifa.webp",
+    "gesellschaftsspiele.png": "gesellschaftsspiele.webp", "cosplay.png": "cosplay.webp", "buchmesse.png": "buchmesse.webp",
+  };
+  // Foto-Galerien (assets/gallery/<Ordner>/01.webp …, Vorschau 01-t.webp) – je Termin-Bild
+  const GALLERY = {
+    "italien.webp": ["rom", 14], "disneyland.webp": ["disneyland", 6], "berlin-dungeon.webp": ["berlin-dungeon", 6],
+    "fete.webp": ["fete", 7], "letzte-fete.png": ["fete", 7], "tanzkurs.webp": ["tanzkurs", 3], "tropical-islands.webp": ["tropical-islands", 2],
+    "mariokart.webp": ["mariokart", 2], "gesellschaftsspiele.webp": ["gesellschaftsspiele", 2], "cosplay.webp": ["cosplay", 2],
+    "buchmesse.webp": ["cosplay", 2], "buchenwald.webp": ["buchenwald", 2], "feier.webp": ["feier", 2], "sk8ertour.webp": ["sk8ertour", 2],
+  };
+  const imgName = (f) => IMG_ALIAS[f] || f;
+  const imgSrc = (e) => e.image ? (/^https?:/.test(e.image) || e.image.includes("/") ? e.image : "assets/events/" + imgName(e.image)) : "assets/events/standard.svg";
+  const galleryOf = (e) => {
+    const g = GALLERY[imgName(e.image || "standard.svg")];
+    return g ? Array.from({ length: g[1] }, (_, i) => `assets/gallery/${g[0]}/${String(i + 1).padStart(2, "0")}`) : [];
+  };
   const nameOf = (id) => (D.teamers.find((t) => t.id === id) || {}).name || "Unbekannt";
   const initials = (m) => ((m.firstName[0] || "") + (m.lastName[0] || "")).toUpperCase() || "?";
 
@@ -351,8 +373,13 @@
     const past = daysUntil(e.date) < 0;
     const hide = e.teamHidden;
     const short = past ? 0 : missing(e);
-    openSheet(`
-      <img class="sheet-img" src="${esc(imgSrc(e))}" alt="">
+    const gallery = galleryOf(e);
+    const bd = openSheet(`
+      <img class="sheet-img${gallery.length ? " zoomable" : ""}" src="${esc(imgSrc(e))}" alt=""${gallery.length ? ' data-gallery="0"' : ""}>
+      ${gallery.length ? `<div class="gallery" aria-label="Fotos">
+        ${gallery.map((g, i) => `<button class="gallery-thumb" data-gallery="${i}" aria-label="Foto ${i + 1} von ${gallery.length}"><img src="${g}-t.webp" alt="" loading="lazy"></button>`).join("")}
+      </div>
+      <p class="gallery-note">${gallery.length} Fotos von früheren Fahrten und Veranstaltungen · tippen zum Vergrößern</p>` : ""}
       <div class="tags" style="margin:0 0 8px">${e.assigned && !hide ? '<span class="tag green">Du bist eingeteilt</span>' : ""}<span class="tag">${esc(e.type)}</span></div>
       <h2>${esc(e.title)}</h2>
       ${isAdmin() ? `<div class="admin-bar admin-top">
@@ -374,6 +401,44 @@
         ? `<div class="team-list"><b>Eingetragen (${e.team.length})</b><div class="skills">${teamSorted(e).map((id) => `<span class="tag${id === D.me.id ? " green" : ""}${id === e.lead ? " lead" : ""}">${esc(nameOf(id))}${id === e.lead ? " · Leitung" : ""}</span>`).join("")}</div></div>`
         : '<div class="team-list"><b>Eingetragen</b><p style="margin:6px 0 0;color:var(--muted);font-size:14px">Noch niemand.</p></div>'}
       <button class="btn btn-outline btn-block" data-close style="margin-top:14px">Schließen</button>`);
+    if (gallery.length) bd.addEventListener("click", (ev) => {
+      const g = ev.target.closest("[data-gallery]");
+      if (g) openLightbox(gallery, +g.dataset.gallery);
+    });
+  }
+
+  // Vollbild-Galerie: wischen (Handy) oder Pfeile/Tasten (PC)
+  function openLightbox(list, start) {
+    document.querySelector(".lightbox")?.remove();
+    const lb = document.createElement("div");
+    lb.className = "lightbox";
+    lb.setAttribute("role", "dialog");
+    lb.setAttribute("aria-modal", "true");
+    lb.innerHTML = `
+      <div class="lb-track">${list.map((g) => `<div class="lb-slide"><img src="${g}.webp" alt="" loading="lazy" decoding="async"></div>`).join("")}</div>
+      <div class="lb-count"></div>
+      <button class="lb-close" aria-label="Schließen">✕</button>
+      ${list.length > 1 ? `<button class="lb-nav lb-prev" aria-label="Vorheriges Foto">‹</button><button class="lb-nav lb-next" aria-label="Nächstes Foto">›</button>` : ""}`;
+    document.body.appendChild(lb);
+    const track = lb.querySelector(".lb-track"), count = lb.querySelector(".lb-count");
+    const cur = () => Math.round(track.scrollLeft / track.clientWidth);
+    const go = (i, smooth = true) => track.scrollTo({ left: Math.max(0, Math.min(list.length - 1, i)) * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
+    const upd = () => { count.textContent = `${cur() + 1} / ${list.length}`; };
+    track.addEventListener("scroll", upd, { passive: true });
+    requestAnimationFrame(() => { go(start, false); upd(); });
+    const close = () => { lb.remove(); document.removeEventListener("keydown", key, true); };
+    const key = (ev) => {
+      if (ev.key === "Escape") { ev.stopPropagation(); close(); }
+      if (ev.key === "ArrowRight") go(cur() + 1);
+      if (ev.key === "ArrowLeft") go(cur() - 1);
+    };
+    document.addEventListener("keydown", key, true); // vor dem Escape des Sheets
+    lb.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (ev.target.closest(".lb-close") || ev.target.classList.contains("lb-slide")) close();
+      else if (ev.target.closest(".lb-prev")) go(cur() - 1);
+      else if (ev.target.closest(".lb-next")) go(cur() + 1);
+    });
   }
 
   function openNews(id) {
@@ -572,8 +637,8 @@
       <label>Beschreibung<textarea name="description" rows="4" placeholder="Ablauf, Treffpunkt, Packliste …">${esc(e.description)}</textarea></label>
       <label>Bild
         <select name="image" data-img-preview>
-          ${IMAGES.map(([f, l]) => `<option value="${f}"${(e.image || "standard.svg") === f ? " selected" : ""}>${esc(l)}</option>`).join("")}
-          ${e.image && !IMAGES.some(([f]) => f === e.image) ? `<option value="${esc(e.image)}" selected>Eigenes Bild</option>` : ""}
+          ${IMAGES.map(([f, l]) => `<option value="${f}"${imgName(e.image || "standard.svg") === f ? " selected" : ""}>${esc(l)}</option>`).join("")}
+          ${e.image && !IMAGES.some(([f]) => f === imgName(e.image)) ? `<option value="${esc(e.image)}" selected>Eigenes Bild</option>` : ""}
         </select>
       </label>
       <img class="form-img" src="${esc(imgSrc(e))}" alt="">

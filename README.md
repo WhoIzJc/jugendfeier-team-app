@@ -48,6 +48,8 @@ Und einmal [`supabase/update-2-registrierung.sql`](supabase/update-2-registrieru
 
 Betreuung ausblenden (z. B. Romreise) und Mindestzahl Teamer: [`supabase/update-7-betreuung.sql`](supabase/update-7-betreuung.sql) ausführen.
 
+Echte Fotos statt Platzhalter: [`supabase/update-8-fotos.sql`](supabase/update-8-fotos.sql) ausführen (optional – die App leitet alte Bildnamen schon selbst um).
+
 **Teamer ohne Konto:** Admins können unter *Profil → Verwaltung* Namen anlegen und diese schon einteilen.
 Erstellt die Person später ein Konto, wählt der Admin beim Freischalten ihren Namen aus –
 Einteilungen und Admin-Rechte gehen dann auf das Konto über.
